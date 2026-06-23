@@ -1,0 +1,21 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/fahasa_db
+    username: postgres
+    password: ancutkhong1235
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  sql:
+    init:
+      mode: never
+      defer-datasource-initialization: true
+server:
+  port: 8080
+server.error.include-message: always
+server.error.include-stacktrace: always

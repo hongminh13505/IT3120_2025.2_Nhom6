@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tài khoản của tôi - BookSpace</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        body { background: #f5f5fa; }
+        .account-page {
+            display: flex;
+            gap: 20px;
+            margin: 20px auto;
+            max-width: 1200px;
+            padding: 0 15px;
+            min-height: 600px;
+        }
+        .account-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .account-card {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            padding: 24px;
+        }
+        .account-card h2 {
+            font-size: 17px;
+            font-weight: 700;
+            color: #333;
+            margin: 0 0 20px 0;
+            padding-bottom: 14px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .form-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .form-group {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .form-group.full { flex: none; width: 100%; }
+        .form-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #555;
+        }
+        .form-group input {
+            padding: 10px 14px;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+            color: #333;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus { border-color: #C92127; }
+        .form-group input[readonly] { background: #f9f9f9; color: #999; cursor: not-allowed; }
+        .btn-save {
+            padding: 11px 28px;
+            background: #C92127;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.2s;
+        }
+        .btn-save:hover { background: #a51c22; }
+        .alert-success {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 16px 20px;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 6px;
+            color: #166534;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            z-index: 9999;
+            opacity: 0;
+            transform: translateY(-20px);
+            animation: slideDownFade 0.3s forwards, fadeOutUp 0.3s 3s forwards;
+            pointer-events: none;
+        }
+        @keyframes slideDownFade {
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeOutUp {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(-20px); }
+        }
+        .info-row {
+            display: flex;
+            padding: 12px 0;
+            border-bottom: 1px solid #f5f5f5;
+            font-size: 14px;
+        }
+        .info-row:last-child { border-bottom: none; }
+        .info-label { width: 160px; color: #888; flex-shrink: 0; }
+        .info-value { color: #333; font-weight: 500; }
+    </style>
+</head>
+<body>
+    <div th:replace="~{fragments/header :: header}"></div>
+
+    <div class="account-page">
+        <!-- Sidebar -->
+        <div th:replace="~{fragments/account-sidebar :: account-sidebar(activeMenu='account')}"></div>
+
+        <!-- Main Content -->
+        <div class="account-content">
+
+            <!-- Success message -->
+            <div class="alert-success" th:if="${successMsg}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                <span th:text="${successMsg}"></span>
+            </div>
+
+            <!-- Thông tin tài khoản -->
+            <div class="account-card">
+                <h2>Thông tin tài khoản</h2>
+                <form th:action="@{/account/update}" method="POST">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Họ</label>
+                            <input type="text" name="lastName" th:value="${user.lastName}" placeholder="Nguyễn">
+                        </div>
+                        <div class="form-group">
+                            <label>Tên</label>
+                            <input type="text" name="firstName" th:value="${user.firstName}" placeholder="Văn A">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" th:value="${user.email}" readonly>
+                        </div>
+                        <div class="form-group">
+                            <label>Số điện thoại</label>
+                            <input type="text" name="phone" th:value="${user.phone}" placeholder="0901234567">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-save">Lưu thay đổi</button>
+                </form>
+            </div>
+
+            <!-- Thông tin chi tiết -->
+            <div class="account-card">
+                <h2>Chi tiết tài khoản</h2>
+                <div class="info-row">
+                    <div class="info-label">Họ và tên</div>
+                    <div class="info-value" th:text="${user.fullName}">—</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Email</div>
+                    <div class="info-value" th:text="${user.email}">—</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Số điện thoại</div>
+                    <div class="info-value" th:text="${user.phone != null ? user.phone : 'Chưa cập nhật'}">—</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Loại tài khoản</div>
+                    <div class="info-value" th:text="${user.role != null ? user.role.name() : '—'}">—</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Ngày tham gia</div>
+                    <div class="info-value" th:text="${user.createdAt != null ? #temporals.format(user.createdAt,'dd/MM/yyyy') : '—'}">—</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</body>
+</html>

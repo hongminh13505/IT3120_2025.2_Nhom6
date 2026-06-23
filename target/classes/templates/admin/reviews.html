@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đánh giá & Bình luận - BookSpace Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <style>
+        .filter-panel {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: calc(100% + 8px);
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            box-shadow: 0 10px 32px rgba(0, 0, 0, 0.13);
+            z-index: 9999;
+            padding: 8px 0;
+            min-width: 190px;
+        }
+
+        .filter-panel.open { display: block; }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 18px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #334155;
+            cursor: pointer;
+            transition: background 0.13s;
+            user-select: none;
+        }
+
+        .status-item:hover { background: #fef2f2; color: #C92127; }
+        .status-item.active { color: #C92127; font-weight: 700; }
+
+        .review-row {
+            transition: background 0.15s;
+            cursor: pointer;
+        }
+
+        .review-row:hover td {
+            background: #fef9f9;
+        }
+
+        .action-menu-container {
+            position: relative;
+            display: inline-block;
+        }
+
+        .btn-action-dots {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .btn-action-dots:hover { background: #f1f5f9; }
+
+        .action-menu-dropdown {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 4px 0;
+            min-width: 155px;
+            text-align: left;
+        }
+
+        .action-menu-item {
+            width: 100%;
+            text-align: left;
+            background: none;
+            border: none;
+            padding: 8px 16px;
+            font-size: 13px;
+            color: #334155;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.2s;
+            text-decoration: none;
+            font-family: inherit;
+        }
+
+        .action-menu-item:hover { background: #f8fafc; }
+
+        /* DRAWER STYLES */
+        .drawer-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.4);
+            z-index: 10000;
+            display: none; opacity: 0; transition: opacity 0.3s ease; backdrop-filter: blur(2px);
+        }
+
+        .drawer {
+            position: fixed; top: 0; right: -550px; width: 100%; max-width: 500px; height: 100%;
+            background: #fff;
+            z-index: 10001; box-shadow: -4px 0 24px rgba(0, 0, 0, 0.1);
+            transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex; flex-direction: column;
+        }
+
+        .drawer.open { right: 0; }
+        .drawer-overlay.open { display: block; opacity: 1; }
+
+        .drawer-header {
+            padding: 20px 24px; border-bottom: 1px solid #e2e8f0;
+            display: flex; justify-content: space-between; align-items: center; background: #f8fafc;
+        }
+
+        .drawer-title { font-size: 18px; font-weight: 700; color: #1e293b; margin: 0; }
+
+        .btn-close-drawer {
+            background: none; border: none; color: #64748b; cursor: pointer;
+            padding: 4px; border-radius: 4px; display: flex;
+        }
+
+        .btn-close-drawer:hover { background: #e2e8f0; color: #0f172a; }
+
+        .drawer-body { padding: 24px; flex: 1; overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none; }
+        .drawer-body::-webkit-scrollbar { display: none; }
+        .drawer-footer {
+            padding: 16px 24px; border-top: 1px solid #e2e8f0;
+            display: flex; justify-content: flex-end; background: #f8fafc;
+        }
+
+        .badge-status {
+            display: inline-block; padding: 4px 14px; border-radius: 999px;
+            font-size: 12px; font-weight: 600;
+        }
+        .badge-status.active { background: #dcfce7; color: #166534; }
+        .badge-status.inactive { background: #fef2f2; color: #991b1b; }
+
+        .detail-row {
+            display: flex; margin-bottom: 16px; border-bottom: 1px dashed #e2e8f0; padding-bottom: 8px;
+            align-items: center;
+        }
+        .detail-label { width: 160px; color: #64748b; font-size: 14px; font-weight: 500; }
+        .detail-value { flex: 1; color: #0f172a; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        
+        .admin-table th, .admin-table td { padding: 16px 24px; vertical-align: middle; }
+        
+        .star-icon { color: #f59e0b; width: 14px; height: 14px; }
+        .star-empty { color: #e2e8f0; width: 14px; height: 14px; }
+        
+        .book-img {
+            width: 40px; height: 56px; border-radius: 4px; object-fit: cover; border: 1px solid #e2e8f0;
+        }
+        
+        .admin-table th:first-child, .admin-table td:first-child { padding-left: 32px; }
+        .admin-table th:last-child, .admin-table td:last-child { padding-right: 32px; }
+    </style>
+</head>
+
+<body class="admin-body">
+    <div class="admin-wrapper">
+        <div th:replace="~{admin/sidebar :: sidebar('reviews')}"></div>
+
+        <div class="admin-main">
+            <div th:replace="~{admin/adminheader :: adminheader('Đánh giá & Bình luận')}"></div>
+
+            <div th:if="${successMsg}" class="admin-alert success" style="margin:14px 28px 0;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="20 6 9 17 4 12" />
+                </svg>
+                <span th:text="${successMsg}"></span>
+            </div>
+            <div th:if="${errorMsg}" class="admin-alert error" style="margin:14px 28px 0; background:#fee2e2; color:#b91c1c; border-left:4px solid #b91c1c;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span th:text="${errorMsg}"></span>
+            </div>
+
+            <div class="admin-content">
+                <!-- Toolbar -->
+                <div style="background:#fff;border-radius:12px;margin-bottom:18px;padding:14px 18px;box-shadow:0 1px 6px rgba(0,0,0,0.04);border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                    <form id="filterForm" th:action="@{/admin/reviews}" method="get" style="display:flex;gap:8px;align-items:center;flex:1;">
+                        <input type="hidden" name="rating" id="ratingFilterInput" th:value="${selectedRating}">
+                        <input type="text" name="keyword" class="search-input" placeholder="Tên khách hàng, tên sách, nội dung..."
+                            th:value="${keyword}" oninput="liveSearch(this.form)"
+                            style="padding:8px 14px;border:1px solid #e2e8f0;border-radius:8px;outline:none;font-size:13.5px;min-width:300px;transition:border-color 0.2s;"
+                            onfocus="this.style.borderColor='#C92127'" onblur="this.style.borderColor='#e2e8f0'">
+                        
+                        <button type="submit" class="btn-admin primary" style="padding:8px 18px;border-radius:8px;">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px;">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                            Tìm
+                        </button>
+                    </form>
+
+                    <div style="display:flex; gap:10px;">
+                        <div style="position:relative;">
+                            <button type="button" class="btn-admin secondary" onclick="toggleFilterMenu()" 
+                                    style="background:#f8fafc;border:1px solid #e2e8f0;color:#334155;padding:8px 14px;min-width:140px;display:flex;justify-content:space-between;align-items:center;border-radius:8px;">
+                                <span style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                                    </svg>
+                                    <span style="color:#C92127;font-weight:700;" th:text="${selectedRating == null} ? 'Tất cả sao' : (${selectedRating} + ' sao')"></span>
+                                </span>
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </button>
+                            <div class="filter-panel" id="filterMenu" style="top:calc(100% + 4px);">
+                                <div class="status-item" th:classappend="${selectedRating == null ? 'active' : ''}" data-rating="">
+                                    <span>Tất cả đánh giá</span>
+                                </div>
+                                <div class="status-item" th:classappend="${selectedRating == 5 ? 'active' : ''}" data-rating="5">
+                                    <span>⭐⭐⭐⭐⭐ (5 sao)</span>
+                                </div>
+                                <div class="status-item" th:classappend="${selectedRating == 4 ? 'active' : ''}" data-rating="4">
+                                    <span>⭐⭐⭐⭐ (4 sao)</span>
+                                </div>
+                                <div class="status-item" th:classappend="${selectedRating == 3 ? 'active' : ''}" data-rating="3">
+                                    <span>⭐⭐⭐ (3 sao)</span>
+                                </div>
+                                <div class="status-item" th:classappend="${selectedRating == 2 ? 'active' : ''}" data-rating="2">
+                                    <span>⭐⭐ (2 sao)</span>
+                                </div>
+                                <div class="status-item" th:classappend="${selectedRating == 1 ? 'active' : ''}" data-rating="1">
+                                    <span>⭐ (1 sao)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="admin-card" style="padding:0;overflow:hidden;">
+                    <div class="admin-table-wrap">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Khách hàng</th>
+                                    <th style="width: 50px;">Ảnh</th>
+                                    <th>Sách</th>
+                                    <th style="text-align:center;">Đánh giá</th>
+                                    <th>Bình luận</th>
+                                    <th style="text-align:center;">Trạng thái</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="r : ${reviewsPage.content}" class="review-row" th:onclick="'openDetailDrawer(' + ${r.id} + ')'">
+                                    <td>
+                                        <div style="font-weight:600; color:#0f172a;" th:text="${r.user.fullName}"></div>
+                                        <div style="font-size:12px; color:#64748b;" th:text="${r.user.email}"></div>
+                                    </td>
+                                    <td>
+                                        <img th:src="${r.book.coverImageUrl}" class="book-img" alt="Book Cover" onerror="this.src='https://placehold.co/40x56?text=No+Img'">
+                                    </td>
+                                    <td>
+                                        <div style="font-weight:500; color:#334155; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;" th:text="${r.book.title}"></div>
+                                    </td>
+                                    <td style="text-align:center; white-space:nowrap;">
+                                        <span th:each="i : ${#numbers.sequence(1, 5)}">
+                                            <svg th:classappend="${i <= r.rating ? 'star-icon' : 'star-empty'}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div style="color:#475569; font-size:13px; max-width:250px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" th:text="${r.comment != null and !r.comment.isEmpty() ? r.comment : '(Không có nội dung)'}"></div>
+                                        <div style="font-size:11px; color:#94a3b8; margin-top:4px;" th:text="${#temporals.format(r.createdAt, 'dd/MM/yyyy HH:mm')}"></div>
+                                    </td>
+                                    <td style="text-align:center;">
+                                        <span th:if="${r.isVisible == null or r.isVisible}" class="badge-status active">Hiển thị</span>
+                                        <span th:if="${r.isVisible != null and !r.isVisible}" class="badge-status inactive">Đã ẩn</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(reviewsPage.content)}">
+                                    <td colspan="6" style="text-align:center;padding:40px 20px;color:#64748b;">
+                                        <p style="margin:0;">Không tìm thấy đánh giá nào phù hợp</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Pagination -->
+                    <div style="padding:14px 18px;border-top:1px solid #f1f5f9;display:flex;justify-content:flex-end;" th:if="${reviewsPage.totalPages > 1}">
+                        <div th:replace="~{admin/pagination :: pagination(page=${reviewsPage}, url='/admin/reviews', qs='keyword=' + (${keyword}?:'') + '&amp;rating=' + (${selectedRating}?:''))}"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Removed Global Dropdown Action Menu -->
+
+    <!-- Read-Only Details Drawer -->
+    <div class="drawer-overlay" id="detailDrawerOverlay" onclick="closeDetailDrawer()"></div>
+    <div class="drawer" id="detailDrawer">
+        <div class="drawer-header">
+            <h3 class="drawer-title">Chi tiết Đánh giá</h3>
+            <button class="btn-close-drawer" onclick="closeDetailDrawer()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <div class="drawer-body">
+            <div style="text-align:center; margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px dashed #e2e8f0;">
+                <div style="font-size:12px; color:#64748b; font-weight:600; letter-spacing:1px; margin-bottom:8px;">MỨC ĐÁNH GIÁ</div>
+                <div id="detailStars" style="color:#f59e0b; margin-bottom:12px; display:flex; justify-content:center; gap:4px;">
+                </div>
+                <div id="detailStatusBadge"></div>
+            </div>
+
+            <div class="detail-row">
+                <div class="detail-label">Sách được đánh giá</div>
+                <div class="detail-value" id="detailBookTitle"></div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">Khách hàng</div>
+                <div class="detail-value">
+                    <div>
+                        <div id="detailUserName"></div>
+                        <div id="detailUserEmail" style="font-size:12px; color:#64748b; font-weight:400;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">Ngày đăng</div>
+                <div class="detail-value" id="detailDate"></div>
+            </div>
+            
+            <div style="background:#f8fafc; border-radius:8px; padding:16px; margin-top:20px; border:1px solid #e2e8f0;">
+                <h4 style="margin:0 0 10px 0; font-size:14px; color:#1e293b;">Nội dung bình luận</h4>
+                <div id="detailComment" style="font-size:14px; color:#334155; line-height:1.6; white-space:pre-wrap; word-break: break-word; overflow-wrap: break-word;">
+                </div>
+            </div>
+        </div>
+        <div class="drawer-footer">
+            <form id="detailToggleForm" method="POST" style="margin:0;">
+                <button type="submit" class="btn-admin secondary" id="detailToggleBtn" style="display:flex; align-items:center; gap:6px;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <line x1="1" y1="1" x2="23" y2="23" id="eyeSlashLine"></line>
+                    </svg>
+                    <span id="detailToggleText">Ẩn bình luận</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Hidden data for JS edit population -->
+    <div style="display:none;" id="reviewDataStore">
+        <span th:each="r : ${reviewsPage.content}" 
+              class="rv-data"
+              th:data-id="${r.id}"
+              th:data-username="${r.user.fullName}"
+              th:data-email="${r.user.email}"
+              th:data-book="${r.book.title}"
+              th:data-book-img="${r.book.coverImageUrl}"
+              th:data-rating="${r.rating}"
+              th:data-comment="${r.comment}"
+              th:data-date="${#temporals.format(r.createdAt, 'dd/MM/yyyy HH:mm')}"
+              th:data-visible="${r.isVisible == null or r.isVisible}"></span>
+    </div>
+
+    <script>
+        // Detail Drawer logic
+        function openDetailDrawer(id) {
+            const dataSpan = document.querySelector(`.rv-data[data-id="${id}"]`);
+            if (!dataSpan) return;
+            
+            // Build stars
+            const rating = parseInt(dataSpan.getAttribute('data-rating'));
+            let starsHtml = '';
+            for(let i=1; i<=5; i++) {
+                if(i <= rating) {
+                    starsHtml += `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`;
+                } else {
+                    starsHtml += `<svg width="24" height="24" viewBox="0 0 24 24" fill="#e2e8f0"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`;
+                }
+            }
+            document.getElementById('detailStars').innerHTML = starsHtml;
+
+            // Status
+            const isVisible = dataSpan.getAttribute('data-visible') === 'true';
+            document.getElementById('detailStatusBadge').innerHTML = isVisible 
+                ? '<span class="badge-status active">Đang hiển thị công khai</span>' 
+                : '<span class="badge-status inactive">Đã bị ẩn</span>';
+
+            document.getElementById('detailBookTitle').innerText = dataSpan.getAttribute('data-book');
+            document.getElementById('detailUserName').innerText = dataSpan.getAttribute('data-username');
+            document.getElementById('detailUserEmail').innerText = dataSpan.getAttribute('data-email');
+            document.getElementById('detailDate').innerText = dataSpan.getAttribute('data-date');
+            
+            const comment = dataSpan.getAttribute('data-comment');
+            document.getElementById('detailComment').innerText = comment && comment !== 'null' ? comment : '(Khách hàng chỉ đánh giá sao, không để lại bình luận)';
+
+            // Update bottom right action
+            document.getElementById('detailToggleForm').action = '/admin/reviews/' + id + '/toggle-visibility';
+            const toggleText = isVisible ? 'Ẩn bình luận' : 'Hiển thị bình luận';
+            document.getElementById('detailToggleText').innerText = toggleText;
+            document.getElementById('eyeSlashLine').style.display = isVisible ? 'block' : 'none';
+            
+            const btn = document.getElementById('detailToggleBtn');
+            if(isVisible) {
+                btn.style.background = 'linear-gradient(135deg, #ef4444, #b91c1c)';
+                btn.style.color = '#fff';
+                btn.style.border = 'none';
+                btn.style.boxShadow = '0 4px 12px rgba(220, 38, 38, 0.25)';
+            } else {
+                btn.style.background = 'linear-gradient(135deg, #22c55e, #15803d)';
+                btn.style.color = '#fff';
+                btn.style.border = 'none';
+                btn.style.boxShadow = '0 4px 12px rgba(22, 163, 74, 0.25)';
+            }
+
+            document.getElementById('detailDrawerOverlay').classList.add('open');
+            document.getElementById('detailDrawer').classList.add('open');
+        }
+
+        function closeDetailDrawer() {
+            document.getElementById('detailDrawerOverlay').classList.remove('open');
+            document.getElementById('detailDrawer').classList.remove('open');
+        }
+
+        // Filter & Search
+        function toggleFilterMenu() {
+            document.getElementById('filterMenu').classList.toggle('open');
+        }
+
+        document.querySelectorAll('.status-item').forEach(item => {
+            item.addEventListener('click', function() {
+                document.getElementById('ratingFilterInput').value = this.getAttribute('data-rating');
+                document.getElementById('filterForm').submit();
+            });
+        });
+
+        let searchTimeout;
+        function liveSearch(form) {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => { form.submit(); }, 600);
+        }
+
+        // Alert dismiss
+        setTimeout(() => { document.querySelectorAll('.admin-alert').forEach(el => { el.style.transition='opacity 0.5s'; el.style.opacity='0'; setTimeout(()=>el.remove(),500); }); }, 4000);
+    </script>
+</body>
+</html>

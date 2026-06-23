@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý người dùng - BookSpace Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <style>
+        /* Drawer — same as books.html */
+        .drawer-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15,23,42,0.4); z-index: 1000; opacity: 0; visibility: hidden; transition: all 0.3s ease; backdrop-filter: blur(2px); }
+        .admin-drawer  { position: fixed; top: 0; right: -520px; bottom: 0; width: 500px; max-width: 100vw; background: #fff; box-shadow: -4px 0 24px rgba(0,0,0,0.1); z-index: 1001; transition: right 0.3s cubic-bezier(0.4,0,0.2,1); display: flex; flex-direction: column; }
+        .admin-drawer.open  { right: 0; }
+        .drawer-overlay.open { opacity: 1; visibility: visible; }
+        .drawer-header { padding: 20px 24px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; background: #f8fafc; }
+        .drawer-body   { flex: 1; overflow-y: auto; padding: 24px; }
+        .drawer-footer { padding: 16px 24px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 12px; background: #f8fafc; }
+
+        /* Role badge */
+        .role-badge { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 700; }
+        .role-badge.admin    { background: #fef2f2; color: #C92127; }
+        .role-badge.customer { background: #f1f5f9; color: #475569; }
+
+        /* Filter dropdown */
+        .filter-wrap { position: relative; }
+        .filter-panel { display: none; position: absolute; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.1); z-index: 999; min-width: 160px; padding: 4px 0; }
+        .filter-panel.open { display: block; }
+        .filter-item { padding: 9px 16px; font-size: 13px; font-weight: 500; color: #334155; cursor: pointer; transition: background 0.15s; }
+        .filter-item:hover { background: #fef2f2; color: #C92127; }
+        .filter-item.active { color: #C92127; font-weight: 700; }
+
+        /* Action menu */
+        .act-wrap { position: relative; display: inline-block; }
+        .act-menu { display: none; position: absolute; right: 0; top: 100%; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.1); z-index: 999; min-width: 130px; padding: 4px 0; }
+        .act-menu.open { display: block; }
+        .act-item { display: block; width: 100%; text-align: left; padding: 10px 16px; background: none; border: none; font-size: 13px; color: #334155; cursor: pointer; transition: background 0.15s; font-family: inherit; }
+        .act-item:hover { background: #f8fafc; color: #C92127; }
+
+        .admin-table tbody tr { border-bottom: 1.5px solid #f1f5f9; transition: background 0.2s; cursor: pointer; }
+        .admin-table tbody tr:hover { background: #f8fafc; }
+    </style>
+</head>
+<body class="admin-body">
+<div class="admin-wrapper">
+
+    <div th:replace="~{admin/sidebar :: sidebar('users')}"></div>
+
+    <div class="admin-main">
+        <div th:replace="~{admin/adminheader :: adminheader('Quản lý người dùng')}"></div>
+
+        <div th:if="${successMsg}" class="admin-alert success" style="margin:14px 28px 0;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            <span th:text="${successMsg}"></span>
+        </div>
+        <div th:if="${errorMsg}" class="admin-alert error" style="margin:14px 28px 0;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+            <span th:text="${errorMsg}"></span>
+        </div>
+
+        <div class="admin-content">
+
+            <!-- TOOLBAR -->
+            <div style="background:#fff;border-radius:12px;margin-bottom:18px;padding:14px 18px;box-shadow:0 1px 6px rgba(0,0,0,0.04);border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <form th:action="@{/admin/users}" method="GET" class="admin-search-bar">
+                    <input type="hidden" name="role" th:value="${selectedRole}">
+                    <input type="text" name="keyword" th:value="${keyword}" placeholder="Tìm theo tên, email...">
+                    <button type="submit" class="btn-admin primary">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        Tìm
+                    </button>
+                </form>
+
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <!-- Filter by role -->
+                    <div class="filter-wrap">
+                        <button type="button" onclick="toggleFilter()" class="btn-admin secondary" style="display:flex;align-items:center;gap:6px;white-space:nowrap;min-width:180px;justify-content:center;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                            Loại tài khoản:&nbsp;<strong style="color:#C92127;" th:text="${selectedRole == null or selectedRole == '' ? 'Tất cả' : selectedRole}">Tất cả</strong>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                        </button>
+                        <div id="filterPanel" class="filter-panel">
+                            <div class="filter-item" th:classappend="${selectedRole == null or selectedRole == '' ? 'active' : ''}" data-role="" onclick="applyRole(this)">Tất cả</div>
+                            <div th:each="r : ${allRoles}" class="filter-item"
+                                 th:classappend="${selectedRole == r.name() ? 'active' : ''}"
+                                 th:data-role="${r.name()}"
+                                 onclick="applyRole(this)">
+                                <span th:text="${r.name()}"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="openAddDrawer()" class="btn-admin primary">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Thêm người dùng
+                    </button>
+                </div>
+            </div>
+
+            <!-- TABLE -->
+            <div class="admin-card">
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th style="text-align:center;">ID</th>
+                                <th>Họ tên</th>
+                                <th>Email</th>
+                                <th>SĐT</th>
+                                <th style="text-align:center;">Role</th>
+                                <th style="text-align:center;">Ngày tạo</th>
+                                <th style="text-align:center;width:80px;">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${usersPage.content.empty}">
+                                <td colspan="7">
+                                    <div class="empty-state">
+                                        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                        <h3>Không tìm thấy người dùng</h3>
+                                        <p>Thử thay đổi từ khóa tìm kiếm</p>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:each="user : ${usersPage.content}"
+                                th:data-id="${user.id}"
+                                th:data-fname="${user.firstName}"
+                                th:data-lname="${user.lastName}"
+                                th:data-email="${user.email}"
+                                th:data-phone="${user.phone != null ? user.phone : ''}"
+                                th:data-role="${user.role != null ? user.role.name() : ''}"
+                                onclick="openEditDrawer(this)">
+                                <td style="text-align:center;font-weight:700;color:#94a3b8;" th:text="${user.id}"></td>
+                                <td>
+                                    <div style="display:flex;align-items:center;gap:10px;">
+                                         <div style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#C92127,#e8453d);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0;"
+                                             th:text="${!#strings.isEmpty(user.email) ? #strings.toUpperCase(#strings.substring(user.email,0,1)) : 'U'}">U</div>
+                                        <span style="font-weight:600;color:#0f172a;" th:text="${user.firstName != null ? user.firstName + ' ' + (user.lastName != null ? user.lastName : '') : (user.lastName != null ? user.lastName : 'Khách hàng')}"></span>
+                                    </div>
+                                </td>
+                                <td style="color:#475569;" th:text="${user.email}"></td>
+                                <td th:text="${user.phone != null ? user.phone : '—'}"></td>
+                                <td style="text-align:center;">
+                                    <span th:if="${user.role != null}" class="role-badge"
+                                          th:classappend="${user.role.name() == 'ADMIN' ? ' admin' : ' customer'}"
+                                          th:text="${user.role.name()}"></span>
+                                    <span th:if="${user.role == null}" class="role-badge customer">—</span>
+                                </td>
+                                <td style="text-align:center;color:#64748b;font-size:13px;" th:text="${user.createdAt != null ? #temporals.format(user.createdAt,'dd/MM/yyyy') : '—'}"></td>
+                                <td style="text-align:center;">
+                                    <div class="act-wrap">
+                                        <button type="button" onclick="event.stopPropagation(); toggleActMenu(this)" style="background:transparent;border:none;cursor:pointer;padding:4px 8px;border-radius:4px;color:#64748b;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='transparent'">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+                                        </button>
+                                        <div class="act-menu">
+                                            <button type="button" class="act-item"
+                                                    onclick="event.stopPropagation(); openEditDrawer(this.closest('tr'))">
+                                                ✏️ Sửa hồ sơ
+                                            </button>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div style="padding:14px 18px;border-top:1px solid #f1f5f9;display:flex;justify-content:flex-end;" th:if="${usersPage.totalPages > 1}">
+                    <div th:replace="~{admin/pagination :: pagination(page=${usersPage}, url='/admin/users', qs='keyword=' + (${keyword}?:'') + '&amp;role=' + (${selectedRole}?:''))}"></div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ========== ADD USER DRAWER ========== -->
+<div id="addUserOverlay" class="drawer-overlay" onclick="closeAddDrawer()"></div>
+<div id="addUserDrawer" class="admin-drawer">
+    <div class="drawer-header">
+        <h2 style="font-size:18px;font-weight:700;color:#0f172a;margin:0;">Thêm người dùng mới</h2>
+        <button type="button" onclick="closeAddDrawer()" style="background:none;border:none;cursor:pointer;color:#64748b;font-size:24px;line-height:1;padding:0;">&times;</button>
+    </div>
+    <div class="drawer-body">
+        <form th:action="@{/admin/users/add}" method="POST" id="addUserForm">
+            <div class="admin-form-grid">
+                <div class="form-group-admin">
+                    <label>Họ *</label>
+                    <input type="text" name="lastName" required placeholder="Nguyễn">
+                </div>
+                <div class="form-group-admin">
+                    <label>Tên *</label>
+                    <input type="text" name="firstName" required placeholder="Văn A">
+                </div>
+                <div class="form-group-admin" style="grid-column:span 2;">
+                    <label>Email *</label>
+                    <input type="email" name="email" required placeholder="user@example.com">
+                </div>
+                <div class="form-group-admin" style="grid-column:span 2;">
+                    <label>Mật khẩu *</label>
+                    <input type="password" name="password" required placeholder="••••••••" minlength="6">
+                </div>
+                <div class="form-group-admin">
+                    <label>Số điện thoại</label>
+                    <input type="text" name="phone" placeholder="0901234567">
+                </div>
+                <div class="form-group-admin">
+                    <label>Role</label>
+                    <select name="role">
+                        <option th:each="r : ${allRoles}" th:value="${r.name()}" th:text="${r.name()}"></option>
+                    </select>
+                </div>
+            </div>
+        </form>
+    </div>
+    <div class="drawer-footer">
+        <button type="button" class="btn-admin secondary" onclick="closeAddDrawer()">Hủy bỏ</button>
+        <button type="submit" form="addUserForm" class="btn-admin primary">Tạo tài khoản</button>
+    </div>
+</div>
+
+<!-- ========== EDIT USER DRAWER ========== -->
+<div id="editUserOverlay" class="drawer-overlay" onclick="closeEditDrawer()"></div>
+<div id="editUserDrawer" class="admin-drawer">
+    <div class="drawer-header">
+        <h2 style="font-size:18px;font-weight:700;color:#0f172a;margin:0;">Sửa hồ sơ người dùng</h2>
+        <button type="button" onclick="closeEditDrawer()" style="background:none;border:none;cursor:pointer;color:#64748b;font-size:24px;line-height:1;padding:0;">&times;</button>
+    </div>
+    <div class="drawer-body">
+        <form id="editUserForm" method="POST">
+            <div class="admin-form-grid">
+                <div class="form-group-admin">
+                    <label>Họ *</label>
+                    <input type="text" name="lastName" id="editLName" required>
+                </div>
+                <div class="form-group-admin">
+                    <label>Tên *</label>
+                    <input type="text" name="firstName" id="editFName" required>
+                </div>
+                <div class="form-group-admin" style="grid-column:span 2;">
+                    <label>Email</label>
+                    <input type="email" id="editEmail" readonly style="background:#f8fafc;color:#94a3b8;">
+                </div>
+                <div class="form-group-admin">
+                    <label>Số điện thoại</label>
+                    <input type="text" name="phone" id="editPhone">
+                </div>
+                <div class="form-group-admin">
+                    <label>Role</label>
+                    <select name="role" id="editRole">
+                        <option th:each="r : ${allRoles}" th:value="${r.name()}" th:text="${r.name()}"></option>
+                    </select>
+                </div>
+            </div>
+        </form>
+    </div>
+    <div class="drawer-footer">
+        <button type="button" class="btn-admin secondary" onclick="closeEditDrawer()">Hủy bỏ</button>
+        <button type="submit" form="editUserForm" class="btn-admin primary">Lưu thay đổi</button>
+    </div>
+</div>
+
+<script>
+// ---- Filter ----
+function toggleFilter() {
+    document.getElementById('filterPanel').classList.toggle('open');
+}
+function applyRole(el) {
+    var role = el.getAttribute('data-role') || '';
+    var kw = document.querySelector('input[name="keyword"]');
+    var q = kw ? (kw.value || '') : '';
+    window.location.href = '/admin/users?role=' + encodeURIComponent(role) + '&keyword=' + encodeURIComponent(q);
+}
+
+// ---- Action menu ----
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.act-wrap')) {
+        document.querySelectorAll('.act-menu').forEach(function(m) { m.classList.remove('open'); });
+    }
+    if (!e.target.closest('.filter-wrap')) {
+        var fp = document.getElementById('filterPanel');
+        if (fp) fp.classList.remove('open');
+    }
+});
+function toggleActMenu(btn) {
+    var menu = btn.nextElementSibling;
+    var isOpen = menu.classList.contains('open');
+    document.querySelectorAll('.act-menu').forEach(function(m) { m.classList.remove('open'); });
+    if (!isOpen) {
+        menu.classList.add('open');
+        var rect = btn.getBoundingClientRect();
+        menu.style.position = 'fixed';
+        menu.style.top = (rect.bottom + 4) + 'px';
+        menu.style.left = (rect.right - menu.offsetWidth) + 'px';
+        menu.style.zIndex = '9999';
+    }
+}
+
+// ---- Add Drawer ----
+function openAddDrawer() {
+    document.getElementById('addUserOverlay').classList.add('open');
+    document.getElementById('addUserDrawer').classList.add('open');
+    document.body.style.overflow = 'hidden';
+}
+function closeAddDrawer() {
+    document.getElementById('addUserOverlay').classList.remove('open');
+    document.getElementById('addUserDrawer').classList.remove('open');
+    document.body.style.overflow = '';
+}
+
+// ---- Edit Drawer ----
+function openEditDrawer(btn) {
+    // close action menu
+    document.querySelectorAll('.act-menu').forEach(function(m) { m.classList.remove('open'); });
+
+    var id    = btn.getAttribute('data-id');
+    var fname = btn.getAttribute('data-fname') || '';
+    var lname = btn.getAttribute('data-lname') || '';
+    var email = btn.getAttribute('data-email') || '';
+    var phone = btn.getAttribute('data-phone') || '';
+    var role  = btn.getAttribute('data-role') || '';
+
+    document.getElementById('editUserForm').action = '/admin/users/' + id + '/edit';
+    document.getElementById('editFName').value = fname;
+    document.getElementById('editLName').value = lname;
+    document.getElementById('editEmail').value = email;
+    document.getElementById('editPhone').value = phone;
+
+    var sel = document.getElementById('editRole');
+    for (var i = 0; i < sel.options.length; i++) {
+        sel.options[i].selected = (sel.options[i].value === role);
+    }
+
+    document.getElementById('editUserOverlay').classList.add('open');
+    document.getElementById('editUserDrawer').classList.add('open');
+    document.body.style.overflow = 'hidden';
+}
+function closeEditDrawer() {
+    document.getElementById('editUserOverlay').classList.remove('open');
+    document.getElementById('editUserDrawer').classList.remove('open');
+    document.body.style.overflow = '';
+}
+
+// ---- Auto-hide alerts ----
+setTimeout(function() {
+    document.querySelectorAll('.admin-alert').forEach(function(el) {
+        el.style.transition = 'opacity 0.5s';
+        el.style.opacity = '0';
+        setTimeout(function() { el.remove(); }, 500);
+    });
+}, 4000);
+</script>
+</body>
+</html>

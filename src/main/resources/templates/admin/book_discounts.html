@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giảm giá sách - BookSpace Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <style>
+        .discount-input-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: center;
+        }
+        .discount-input {
+            width: 70px;
+            padding: 6px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 600;
+            color: #C92127;
+        }
+        .discount-input:focus {
+            outline: none;
+            border-color: #C92127;
+            box-shadow: 0 0 0 2px rgba(201, 33, 39, 0.1);
+        }
+        /* Hide spin buttons */
+        .discount-input::-webkit-outer-spin-button,
+        .discount-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .discount-input[type=number] {
+            -moz-appearance: textfield;
+        }
+        .btn-apply-discount {
+            padding: 6px 12px;
+            border: none;
+            background: #f8fafc;
+            color: #C92127;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid #e2e8f0;
+        }
+        .btn-apply-discount:hover {
+            background: #fee2e2;
+            border-color: #fca5a5;
+        }
+        .price-display {
+            font-weight: 600;
+        }
+        .price-base {
+            color: #94a3b8;
+            text-decoration: line-through;
+            font-size: 13px;
+        }
+        .price-sale {
+            color: #C92127;
+            font-size: 15px;
+        }
+        .discount-badge {
+            background: #C92127;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-block;
+            margin-left: 6px;
+        }
+        .admin-table td {
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body class="admin-body">
+    <div class="admin-wrapper">
+        <div th:replace="~{admin/sidebar :: sidebar('book-discounts')}"></div>
+
+        <div class="admin-main">
+            <div th:replace="~{admin/adminheader :: adminheader('Quản lý Giảm giá Sách')}"></div>
+
+            <div th:if="${successMsg}" class="admin-alert success" style="margin:14px 28px 0;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="20 6 9 17 4 12" />
+                </svg>
+                <span th:text="${successMsg}"></span>
+            </div>
+            <div th:if="${errorMsg}" class="admin-alert error" style="margin:14px 28px 0;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span th:text="${errorMsg}"></span>
+            </div>
+
+            <div class="admin-content">
+                <div style="background:#fff;border-radius:12px;margin-bottom:18px;padding:14px 18px;box-shadow:0 1px 6px rgba(0,0,0,0.04);border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;">
+                    <form id="searchForm" th:action="@{/admin/book-discounts}" method="get" style="display:flex;gap:8px;align-items:center;">
+                        <input type="text" name="keyword" class="search-input" placeholder="Tìm kiếm sách..."
+                            th:value="${keyword}" 
+                            style="padding:8px 14px;border:1px solid #e2e8f0;border-radius:8px;outline:none;font-size:13.5px;min-width:260px;"
+                            onfocus="this.style.borderColor='#C92127'" onblur="this.style.borderColor='#e2e8f0'">
+                        <button type="submit" class="btn-admin primary" style="padding:8px 18px;border-radius:8px;">
+                            Tìm
+                        </button>
+                    </form>
+                </div>
+
+                <div class="admin-card">
+                        <div class="admin-table-wrap">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 80px; text-align: center;">Ảnh</th>
+                                        <th>Tên sách</th>
+                                        <th style="text-align:center;">Giá gốc</th>
+                                        <th style="text-align:center;">Giá sau giảm</th>
+                                        <th style="text-align:center; width: 220px;">Cập nhật giảm giá (%)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="book : ${booksPage.content}" class="book-row"
+                                        style="transition:background 0.2s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'">
+                                        <td style="text-align: center;">
+                                            <img th:src="${book.coverImageUrl != null ? book.coverImageUrl : ''}" class="book-cover-preview" onerror="this.src='https://placehold.co/56x76/f1f5f9/94a3b8?text=📚'" alt="cover">
+                                        </td>
+                                        <td class="book-title-cell">
+                                            <strong th:text="${book.title}"></strong>
+                                            <small th:text="${book.isbn != null ? 'ISBN: ' + book.isbn : ''}"></small>
+                                        </td>
+                                <td style="text-align:center;">
+                                    <div class="price-display">
+                                        <span th:text="${#numbers.formatDecimal(book.basePrice, 0, 'COMMA', 0, 'POINT')} + ' đ'"></span>
+                                    </div>
+                                </td>
+                                <td style="text-align:center;">
+                                    <div class="price-display">
+                                        <div th:if="${book.salePrice != null and book.salePrice < book.basePrice}">
+                                            <div class="price-sale" th:text="${#numbers.formatDecimal(book.salePrice, 0, 'COMMA', 0, 'POINT')} + ' đ'"></div>
+                                        </div>
+                                        <div th:unless="${book.salePrice != null and book.salePrice < book.basePrice}" style="color:#64748b; font-size:13px;">
+                                            Chưa giảm
+                                        </div>
+                                    </div>
+                                </td>
+                                <td style="text-align:center;">
+                                    <form th:action="@{/admin/book-discounts/update}" method="post" class="discount-input-group">
+                                        <input type="hidden" name="id" th:value="${book.id}">
+                                        <input type="number" name="discountPercentage" class="discount-input" min="0" max="100" 
+                                               th:value="${book.discountPercentage}" placeholder="%">
+                                        <button type="submit" class="btn-apply-discount">Lưu</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(booksPage.content)}">
+                                <td colspan="5">
+                                    <div class="empty-state">
+                                        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                                        </svg>
+                                        <h3>Không tìm thấy sách</h3>
+                                        <p>Thử thay đổi từ khóa tìm kiếm</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div style="padding:14px 18px;border-top:1px solid #f1f5f9; display: flex; justify-content: flex-end;" th:if="${booksPage.totalPages > 1}">
+                    <div th:replace="~{admin/pagination :: pagination(page=${booksPage}, url='/admin/book-discounts', qs='keyword=' + (${keyword}?:''))}"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

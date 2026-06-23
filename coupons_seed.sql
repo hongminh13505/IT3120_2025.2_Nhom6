@@ -1,0 +1,25 @@
+-- Xóa dữ liệu cũ (nếu cần)
+-- TRUNCATE TABLE coupons CASCADE;
+
+INSERT INTO coupons (code, discount_type, value, min_order_value, max_discount_amount, start_date, end_date, usage_limit, usage_count, is_active) VALUES
+('SIEUSALE30', 'PERCENTAGE', 30, 500000, 150000, NOW() - INTERVAL '0 days', NOW() + INTERVAL '12 days', 100, 7, true),
+('GIAM20', 'PERCENTAGE', 20, 300000, 80000, NOW() - INTERVAL '1 days', NOW() + INTERVAL '51 days', 1000, 483, true),
+('MUNGLE15', 'PERCENTAGE', 15, 100000, 50000, NOW() - INTERVAL '17 days', NOW() + INTERVAL '29 days', 1000, 449, true),
+('GIAM50K', 'FIXED_AMOUNT', 50000, 300000, NULL, NOW() - INTERVAL '30 days', NOW() + INTERVAL '54 days', 50, 17, true),
+('SIEUSALE100', 'FIXED_AMOUNT', 100000, 600000, NULL, NOW() - INTERVAL '16 days', NOW() + INTERVAL '53 days', 1000, 86, true),
+('CHAOHE20', 'PERCENTAGE', 20, 200000, 60000, NOW() - INTERVAL '1 days', NOW() + INTERVAL '8 days', 200, 30, true),
+('FANSUNGSUONG', 'FIXED_AMOUNT', 80000, 450000, NULL, NOW() - INTERVAL '24 days', NOW() + INTERVAL '47 days', 500, 228, true),
+('CUOITUAN25', 'PERCENTAGE', 25, 400000, 100000, NOW() - INTERVAL '11 days', NOW() + INTERVAL '38 days', 500, 223, true),
+('GIAM100K', 'FIXED_AMOUNT', 100000, 500000, NULL, NOW() - INTERVAL '23 days', NOW() + INTERVAL '51 days', 50, 11, true),
+('GIAM20K', 'FIXED_AMOUNT', 20000, 150000, NULL, NOW() - INTERVAL '13 days', NOW() + INTERVAL '19 days', 50, 15, true),
+('BACK2SCHOOL', 'FIXED_AMOUNT', 25000, 150000, NULL, NOW() - INTERVAL '22 days', NOW() + INTERVAL '28 days', 500, 206, true),
+('TRIAN70K', 'FIXED_AMOUNT', 70000, 400000, NULL, NOW() - INTERVAL '2 days', NOW() + INTERVAL '28 days', 500, 223, true),
+('CHAOHE15K', 'FIXED_AMOUNT', 15000, 100000, NULL, NOW() - INTERVAL '9 days', NOW() + INTERVAL '52 days', 200, 12, true),
+('GIAM10', 'PERCENTAGE', 10, 150000, 50000, NOW() - INTERVAL '17 days', NOW() + INTERVAL '24 days', 100, 48, true),
+('GIAM15', 'PERCENTAGE', 15, 200000, 60000, NOW() - INTERVAL '17 days', NOW() + INTERVAL '19 days', 200, 47, true),
+('UDAI18', 'PERCENTAGE', 18, 250000, 70000, NOW() - INTERVAL '7 days', NOW() + INTERVAL '43 days', 50, 0, true),
+('UDAI30K', 'FIXED_AMOUNT', 30000, 200000, NULL, NOW() - INTERVAL '11 days', NOW() + INTERVAL '14 days', 1000, 133, true),
+('SUNGSUONG50', 'FIXED_AMOUNT', 50000, 250000, NULL, NOW() - INTERVAL '4 days', NOW() + INTERVAL '18 days', 1000, 456, true),
+('UDAI12', 'PERCENTAGE', 12, 100000, 40000, NOW() - INTERVAL '22 days', NOW() + INTERVAL '48 days', 1000, 132, true),
+('HSSV10', 'PERCENTAGE', 10, 50000, 30000, NOW() - INTERVAL '16 days', NOW() + INTERVAL '35 days', 100, 14, true)
+ON CONFLICT (code) DO NOTHING;

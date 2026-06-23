@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<body>
+    <!-- SIDEBAR FRAGMENT -->
+    <aside th:fragment="sidebar(activeMenu)" class="admin-sidebar" id="adminSidebar">
+        <div class="sidebar-logo">
+            <div class="logo-text">
+                <span class="logo-book">Book</span><span class="logo-space">Space</span>
+            </div>
+            <span class="logo-badge">ADMIN</span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-title">TỔNG QUAN</div>
+            <a th:href="@{/admin/dashboard}" th:class="${activeMenu == 'dashboard'} ? 'active' : ''">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7" rx="1" />
+                    <rect x="14" y="3" width="7" height="7" rx="1" />
+                    <rect x="14" y="14" width="7" height="7" rx="1" />
+                    <rect x="3" y="14" width="7" height="7" rx="1" />
+                </svg>
+                Dashboard
+            </a>
+
+            <div class="sidebar-section-title" style="margin-top:8px">QUẢN LÝ</div>
+            <a th:href="@{/admin/books}" th:class="${activeMenu == 'books'} ? 'active' : ''">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                </svg>
+                Quản lý sách
+            </a>
+            <a th:href="@{/admin/categories}" th:class="${activeMenu == 'categories'} ? 'active' : ''">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="8" y1="6" x2="21" y2="6" />
+                    <line x1="8" y1="12" x2="21" y2="12" />
+                    <line x1="8" y1="18" x2="21" y2="18" />
+                    <line x1="3" y1="6" x2="3.01" y2="6" />
+                    <line x1="3" y1="12" x2="3.01" y2="12" />
+                    <line x1="3" y1="18" x2="3.01" y2="18" />
+                </svg>
+                Quản lý danh mục
+            </a>
+
+            <a th:href="@{/admin/inventory}" th:class="${activeMenu == 'inventory'} ? 'active' : ''">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path
+                        d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                    <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                    <line x1="12" y1="22.08" x2="12" y2="12" />
+                </svg>
+                Lô hàng (Nhập kho)
+            </a>
+
+            <div class="sidebar-section-title" style="margin-top:8px">KINH DOANH</div>
+            <a th:href="@{/admin/orders}" th:class="${activeMenu == 'orders'} ? 'active' : ''">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                </svg>
+                Quản lý đơn hàng
+            </a>
+            <a th:href="@{/admin/transactions}" th:class="${activeMenu == 'transactions'} ? 'active' : ''">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="5" width="20" height="14" rx="2" />
+                    <line x1="2" y1="10" x2="22" y2="10" />
+                </svg>
+                Quản lý giao dịch
+            </a>
+            <div class="sidebar-menu-group" th:classappend="${activeMenu == 'book-discounts' or activeMenu == 'coupons' or activeMenu == 'flash-sales'} ? 'open' : ''">
+                <a href="javascript:void(0)" class="sidebar-menu-toggle" th:classappend="${activeMenu == 'book-discounts' or activeMenu == 'coupons' or activeMenu == 'flash-sales'} ? 'active' : ''" onclick="this.parentElement.classList.toggle('open')">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+                        <line x1="7" y1="7" x2="7.01" y2="7" />
+                    </svg>
+                    Khuyến mãi
+                    <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-left:auto; width: 16px; height: 16px; transition: transform 0.2s;">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </a>
+                <div class="sidebar-submenu" style="display: none;">
+                    <a th:href="@{/admin/book-discounts}" th:class="${activeMenu == 'book-discounts'} ? 'active' : ''">
+                        Giảm giá sách
+                    </a>
+                    <a th:href="@{/admin/coupons}" th:class="${activeMenu == 'coupons'} ? 'active' : ''">
+                        Quản lý voucher
+                    </a>
+                    <a th:href="@{/admin/flash-sales}" th:class="${activeMenu == 'flash-sales'} ? 'active' : ''">
+                        Flash Sales
+                    </a>
+                </div>
+            </div>
+            <a th:href="@{/admin/reviews}" th:class="${activeMenu == 'reviews'} ? 'active' : ''">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+                Đánh giá & Bình luận
+            </a>
+
+
+            <div class="sidebar-section-title" style="margin-top:8px">HỆ THỐNG</div>
+            <a th:href="@{/admin/users}" th:class="${activeMenu == 'users'} ? 'active' : ''">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="7" r="4" />
+                    <path d="M5 22v-2a7 7 0 0 1 14 0v2" />
+                </svg>
+                Quản lý người dùng
+            </a>
+        </nav>
+
+    </aside>
+</body>
+
+</html>

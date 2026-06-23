@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đơn hàng - BookSpace Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <style>
+        .filter-panel,
+        .sort-panel {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: calc(100% + 8px);
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            box-shadow: 0 10px 32px rgba(0, 0, 0, 0.13);
+            z-index: 9999;
+            padding: 8px 0;
+        }
+
+        .filter-panel.open,
+        .sort-panel.open {
+            display: block;
+        }
+
+        .filter-panel {
+            min-width: 190px;
+        }
+
+        .sort-panel {
+            min-width: 165px;
+        }
+
+        .status-item,
+        .sort-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 18px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #334155;
+            cursor: pointer;
+            transition: background 0.13s;
+            user-select: none;
+        }
+
+        .status-item:hover,
+        .sort-item:hover {
+            background: #fef2f2;
+            color: #C92127;
+        }
+
+        .status-item.active,
+        .sort-item.active {
+            color: #C92127;
+            font-weight: 700;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #cbd5e1;
+            flex-shrink: 0;
+        }
+
+        .status-item.active .status-dot {
+            background: #C92127;
+        }
+
+        /* Clickable row */
+        .order-row {
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .order-row:hover td {
+            background: #fef9f9;
+        }
+
+        /* 3-dot action menu - giống categories */
+        .action-menu-container {
+            position: relative;
+            display: inline-block;
+        }
+
+        .btn-action-dots {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .btn-action-dots:hover {
+            background: #f1f5f9;
+        }
+
+        .action-menu-dropdown {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 4px 0;
+            min-width: 155px;
+            text-align: left;
+        }
+
+        .action-menu-item {
+            width: 100%;
+            text-align: left;
+            background: none;
+            border: none;
+            padding: 8px 16px;
+            font-size: 13px;
+            color: #334155;
+            cursor: pointer;
+            display: block;
+            transition: background 0.2s;
+            text-decoration: none;
+            font-family: inherit;
+        }
+
+        .action-menu-item:hover {
+            background: #f8fafc;
+        }
+    </style>
+</head>
+
+<body class="admin-body">
+    <div class="admin-wrapper">
+        <div th:replace="~{admin/sidebar :: sidebar('orders')}"></div>
+        <div class="admin-main">
+            <div th:replace="~{admin/adminheader :: adminheader('Đơn hàng')}"></div>
+
+            <div th:if="${successMsg}" class="admin-alert success" style="margin:14px 28px 0;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="20 6 9 17 4 12" />
+                </svg>
+                <span th:text="${successMsg}"></span>
+            </div>
+            <div th:if="${errorMsg}" class="admin-alert error" style="margin:14px 28px 0;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="15" y1="9" x2="9" y2="15" />
+                    <line x1="9" y1="9" x2="15" y2="15" />
+                </svg>
+                <span th:text="${errorMsg}"></span>
+            </div>
+
+            <div class="admin-content">
+                <!-- TOOLBAR -->
+                <div
+                    style="background:#fff;border-radius:12px;margin-bottom:18px;padding:14px 18px;box-shadow:0 1px 6px rgba(0,0,0,0.04);border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                    <!-- Tìm kiếm -->
+                    <form id="orderSearchForm" th:action="@{/admin/orders}" method="GET"
+                        style="display:flex;gap:8px;align-items:center;flex:1;">
+                        <input type="hidden" name="status" id="hiddenStatus" th:value="${selectedStatus}">
+                        <input type="hidden" name="sort" id="hiddenSort" th:value="${selectedSort}">
+                        <input type="text" name="keyword" id="orderKeyword" th:value="${keyword}"
+                            placeholder="Tên khách hàng, mã ORD..." oninput="orderLiveSearch()"
+                            style="padding:8px 14px;border:1px solid #e2e8f0;border-radius:8px;outline:none;font-size:13.5px;min-width:240px;transition:border-color 0.2s;"
+                            onfocus="this.style.borderColor='#C92127'" onblur="this.style.borderColor='#e2e8f0'">
+                        <button type="submit" class="btn-admin primary" style="padding:8px 18px;">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" style="margin-right:6px;">
+                                <circle cx="11" cy="11" r="8" />
+                                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                            </svg>Tìm
+                        </button>
+                    </form>
+
+                    <!-- Lọc trạng thái + Sắp xếp -->
+                    <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                        <!-- Lọc trạng thái -->
+                        <div style="position:relative;">
+                            <button type="button" id="filterToggleBtn" onclick="toggleFilterPanel()"
+                                class="btn-admin secondary"
+                                style="padding:8px 14px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;border-radius:8px;white-space:nowrap;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                                </svg>
+                                Trạng thái:&nbsp;<span id="statusLabel" style="color:#C92127;font-weight:700;"
+                                    th:text="${selectedStatus != null and !selectedStatus.isEmpty()} ? ${selectedStatus} : 'Tất cả'"></span>
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.5">
+                                    <polyline points="6 9 12 15 18 9" />
+                                </svg>
+                            </button>
+                            <div id="filterPanel" class="filter-panel">
+                                <div class="status-item"
+                                    th:classappend="${selectedStatus == null or selectedStatus.isEmpty()} ? ' active' : ''"
+                                    data-value="" onclick="selectStatus(this)">
+                                    <span class="status-dot"></span>Tất cả
+                                </div>
+                                <div th:each="st : ${allStatuses}" class="status-item"
+                                    th:classappend="${selectedStatus == st.name()} ? ' active' : ''"
+                                    th:data-value="${st.name()}" onclick="selectStatus(this)">
+                                    <span class="status-dot"></span><span th:text="${st.name()}"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Sắp xếp -->
+                        <div style="position:relative;">
+                            <button type="button" id="sortToggleBtn" onclick="toggleSortPanel()"
+                                class="btn-admin secondary"
+                                style="padding:8px 14px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;border-radius:8px;white-space:nowrap;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <line x1="4" y1="6" x2="20" y2="6" />
+                                    <line x1="4" y1="12" x2="14" y2="12" />
+                                    <line x1="4" y1="18" x2="9" y2="18" />
+                                </svg>
+                                <span id="sortLabel" th:text="${selectedSort == 'asc'} ? 'Cũ nhất' : 'Mới nhất'"></span>
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.5">
+                                    <polyline points="6 9 12 15 18 9" />
+                                </svg>
+                            </button>
+                            <div id="sortPanel" class="sort-panel">
+                                <div class="sort-item" th:classappend="${selectedSort != 'asc'} ? ' active' : ''"
+                                    data-value="desc" onclick="selectSort(this)">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <polyline points="17 11 12 6 7 11" />
+                                        <line x1="12" y1="6" x2="12" y2="18" />
+                                    </svg>Mới nhất
+                                </div>
+                                <div class="sort-item" th:classappend="${selectedSort == 'asc'} ? ' active' : ''"
+                                    data-value="asc" onclick="selectSort(this)">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <polyline points="17 13 12 18 7 13" />
+                                        <line x1="12" y1="18" x2="12" y2="6" />
+                                    </svg>Cũ nhất
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BẢNG -->
+                <div class="admin-card">
+                    <div class="admin-table-wrap">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th style="text-align:center;">Mã đơn hàng</th>
+                                    <th>Khách hàng</th>
+                                    <th style="text-align:center;">Tổng tiền</th>
+                                    <th style="text-align:center;">Thanh toán</th>
+                                    <th style="text-align:center;">Trạng thái</th>
+                                    <th style="text-align:center;">Ngày đặt</th>
+                                    <th style="text-align:center; width:80px;">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:if="${ordersPage.content.empty}">
+                                    <td colspan="7">
+                                        <div class="empty-state">
+                                            <h3>Không có đơn hàng</h3>
+                                            <p>Chưa có đơn hàng nào</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr th:each="order : ${ordersPage.content}" class="order-row"
+                                    th:data-href="@{/admin/orders/{id}(id=${order.id})}"
+                                    onclick="rowClick(event, this)">
+                                    <td style="text-align:center;"><strong>#ORD<span
+                                                th:text="${#numbers.formatInteger(order.id, 5)}"></span></strong></td>
+                                    <td>
+                                        <div th:if="${order.user != null}">
+                                            <strong th:text="${order.user.fullName}"></strong>
+                                            <small style="display:block;color:#94a3b8;"
+                                                th:text="${order.user.email}"></small>
+                                        </div>
+                                        <div th:if="${order.user == null}" style="color:#94a3b8">—</div>
+                                    </td>
+                                    <td style="text-align:center;"><strong style="color:#C92127;"
+                                            th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'COMMA', 0, 'POINT') + ' đ'}"></strong>
+                                    </td>
+                                    <td style="text-align:center;">
+                                        <span th:if="${order.paymentMethod != null}"
+                                            th:text="${order.paymentMethod.name()}"></span>
+                                        <span th:if="${order.paymentMethod == null}" style="color:#94a3b8">—</span>
+                                    </td>
+                                    <td style="text-align:center;">
+                                        <span class="badge-status" th:classappend="${order.status.name().toLowerCase()}"
+                                            th:text="${order.status.name()}"
+                                            style="border-radius:999px;padding:4px 14px;display:inline-block;"></span>
+                                    </td>
+                                    <td style="text-align:center;"
+                                        th:text="${order.createdAt != null ? #temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm') : '—'}">
+                                    </td>
+
+                                    <!-- THAO TÁC -->
+                                    <td style="text-align:center;" onclick="event.stopPropagation()">
+                                        <div class="action-menu-container">
+                                            <button class="btn-action-dots" type="button"
+                                                onclick="toggleActionMenu(this)"
+                                                onmouseover="this.style.background='#f1f5f9'"
+                                                onmouseout="this.style.background='transparent'">
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                                    stroke="currentColor" stroke-width="2">
+                                                    <circle cx="12" cy="12" r="1" />
+                                                    <circle cx="12" cy="5" r="1" />
+                                                    <circle cx="12" cy="19" r="1" />
+                                                </svg>
+                                            </button>
+                                            <div class="action-menu-dropdown">
+                                                <a class="action-menu-item"
+                                                    th:href="@{/admin/orders/{id}(id=${order.id})}">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2"
+                                                        style="margin-right:8px;vertical-align:-2px;">
+                                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                                        <circle cx="12" cy="12" r="3" />
+                                                    </svg>
+                                                    Xem chi tiết
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- Phân trang -->
+                    <div style="padding:14px 18px;border-top:1px solid #f1f5f9;display:flex;justify-content:flex-end;"
+                        th:if="${ordersPage.totalPages > 1}">
+                        <div th:replace="~{admin/pagination :: pagination(page=${ordersPage}, url='/admin/orders', qs='status=' + (${selectedStatus}?:'') + '&amp;keyword=' + (${keyword}?:'') + '&amp;sort=' + (${selectedSort}?:''))}"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function selectStatus(item) {
+            document.querySelectorAll('#filterPanel .status-item').forEach(c => c.classList.remove('active'));
+            item.classList.add('active');
+            const val = item.getAttribute('data-value') || '';
+            document.getElementById('hiddenStatus').value = val;
+            document.getElementById('statusLabel').textContent = val || 'Tất cả';
+            document.getElementById('filterPanel').classList.remove('open');
+            document.getElementById('orderSearchForm').submit();
+        }
+
+        function selectSort(item) {
+            document.querySelectorAll('#sortPanel .sort-item').forEach(c => c.classList.remove('active'));
+            item.classList.add('active');
+            const val = item.getAttribute('data-value') || 'desc';
+            document.getElementById('hiddenSort').value = val;
+            document.getElementById('sortLabel').textContent = val === 'asc' ? 'Cũ nhất' : 'Mới nhất';
+            document.getElementById('sortPanel').classList.remove('open');
+            document.getElementById('orderSearchForm').submit();
+        }
+
+        function toggleFilterPanel() {
+            document.getElementById('filterPanel').classList.toggle('open');
+            document.getElementById('sortPanel').classList.remove('open');
+        }
+        function toggleSortPanel() {
+            document.getElementById('sortPanel').classList.toggle('open');
+            document.getElementById('filterPanel').classList.remove('open');
+        }
+
+        // Click hàng → xem chi tiết (trừ ô thao tác)
+        function rowClick(event, row) {
+            if (event.target.closest('.action-menu-container')) return;
+            const href = row.getAttribute('data-href');
+            if (href) window.location.href = href;
+        }
+
+        // Nút 3 chấm - giống categories
+        function toggleActionMenu(btn) {
+            const menus = document.querySelectorAll('.action-menu-dropdown');
+            const targetMenu = btn.nextElementSibling;
+            menus.forEach(m => { if (m !== targetMenu) m.style.display = 'none'; });
+            if (targetMenu.style.display === 'block') {
+                targetMenu.style.display = 'none';
+            } else {
+                targetMenu.style.display = 'block';
+                const rect = btn.getBoundingClientRect();
+                targetMenu.style.position = 'fixed';
+                targetMenu.style.top = (rect.bottom + 4) + 'px';
+                targetMenu.style.left = (rect.right - targetMenu.offsetWidth) + 'px';
+                requestAnimationFrame(() => {
+                    targetMenu.style.left = (rect.right - targetMenu.offsetWidth) + 'px';
+                });
+            }
+        }
+
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('#filterToggleBtn') && !e.target.closest('#filterPanel'))
+                document.getElementById('filterPanel').classList.remove('open');
+            if (!e.target.closest('#sortToggleBtn') && !e.target.closest('#sortPanel'))
+                document.getElementById('sortPanel').classList.remove('open');
+            if (!e.target.closest('.action-menu-container'))
+                document.querySelectorAll('.action-menu-dropdown').forEach(m => m.style.display = 'none');
+            const m = document.getElementById('userMenu');
+            if (m && !m.contains(e.target)) m.classList.remove('open');
+        });
+
+        function toggleUserMenu() { document.getElementById('userMenu')?.classList.toggle('open'); }
+
+        let searchTimeout;
+        function orderLiveSearch() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => document.getElementById('orderSearchForm').submit(), 500);
+        }
+
+        setTimeout(() => {
+            document.querySelectorAll('.admin-alert').forEach(el => {
+                el.style.transition = 'opacity 0.5s';
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 500);
+            });
+        }, 4000);
+    </script>
+</body>
+
+</html>

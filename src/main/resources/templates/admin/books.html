@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý sách - BookSpace Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <style>
+        .admin-table tbody tr { border-bottom: 1.5px solid #cbd5e1; }
+        .admin-table tbody td { border-bottom: none; }
+        .drawer-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.4); z-index: 1000; opacity: 0; visibility: hidden; transition: all 0.3s ease; backdrop-filter: blur(2px); }
+        .admin-drawer { position: fixed; top: 0; right: -500px; bottom: 0; width: 500px; max-width: 100vw; background: #fff; box-shadow: -4px 0 24px rgba(0,0,0,0.1); z-index: 1001; transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: flex; flex-direction: column; }
+        .admin-drawer.open { right: 0; }
+        .drawer-overlay.open { opacity: 1; visibility: visible; }
+        .drawer-header { padding: 20px 24px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; background: #f8fafc; }
+        .drawer-body { flex: 1; overflow-y: auto; padding: 24px; background: #fff; }
+    </style>
+</head>
+<body class="admin-body">
+<div class="admin-wrapper">
+
+<!-- SIDEBAR -->
+
+<div th:replace="~{admin/sidebar :: sidebar('books')}"></div>
+
+
+<div class="admin-main">
+    <!-- HEADER -->
+    
+    <div th:replace="~{admin/adminheader :: adminheader('Quản lý sách')}"></div>
+
+
+    <div th:if="${successMsg}" class="admin-alert success" style="margin:14px 28px 0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg><span th:text="${successMsg}"></span></div>
+    <div th:if="${errorMsg}" class="admin-alert error" style="margin:14px 28px 0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg><span th:text="${errorMsg}"></span></div>
+
+    <div class="admin-content">
+        <!-- TOOLBAR -->
+        <div style="background:#fff;border-radius:12px;margin-bottom:18px;padding:14px 18px;box-shadow:0 1px 6px rgba(0,0,0,0.04);border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <form th:action="@{/admin/books}" method="GET" class="admin-search-bar">
+                <input type="text" name="keyword" th:value="${keyword}" placeholder="Tìm kiếm tên sách..." oninput="liveSearch(this.form)">
+                <button type="submit" class="btn-admin primary"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>Tìm</button>
+            </form>
+            <button type="button" onclick="openAddBookDrawer()" class="btn-admin primary"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Thêm sách mới</button>
+        </div>
+
+        <!-- TABLE -->
+        <div class="admin-card">
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead><tr><th style="text-align: center;">Ảnh</th><th>Tên sách</th><th style="text-align: center;">Giá gốc</th><th style="text-align: center;">Giá bán</th><th style="text-align: center;">Tồn kho</th><th style="text-align: center;">Trạng thái</th><th style="text-align: center;">Thao tác</th></tr></thead>
+                    <tbody>
+                        <tr th:if="${booksPage.content.empty}"><td colspan="7"><div class="empty-state"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><h3>Không tìm thấy sách</h3><p>Thử thay đổi từ khóa tìm kiếm</p></div></td></tr>
+                        <tr th:each="book : ${booksPage.content}" class="book-row"
+                            style="cursor:pointer; transition:background 0.2s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'" onclick="openBookDrawer(this)"
+                            th:data-id="${book.id}" th:data-title="${book.title}" th:data-slug="${book.slug}" th:data-isbn="${book.isbn}"
+                            th:data-baseprice="${book.basePrice}" th:data-saleprice="${book.salePrice}" th:data-stock="${book.stockQuantity}"
+                            th:data-cover="${book.coverImageUrl}" th:data-desc="${book.description}" th:data-publisher="${book.publisher != null ? book.publisher.name : ''}"
+                            th:data-authors="${#strings.listJoin(book.authors.![name], ', ')}" th:data-categories="${#strings.listJoin(book.categories.![id], ',')}">
+                            <td style="text-align: center;"><img th:src="${book.coverImageUrl != null ? book.coverImageUrl : ''}" class="book-cover-preview" onerror="this.src='https://placehold.co/56x76/f1f5f9/94a3b8?text=📚'" alt="cover"></td>
+                            <td class="book-title-cell"><strong th:text="${book.title}"></strong><small th:text="${book.isbn != null ? 'ISBN: ' + book.isbn : ''}"></small></td>
+                            <td style="text-align: center;" th:text="${#numbers.formatDecimal(book.basePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}"></td>
+                            <td style="text-align: center;"><span th:if="${book.salePrice != null}" th:text="${#numbers.formatDecimal(book.salePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}" style="color:#C92127;font-weight:600;"></span><span th:if="${book.salePrice == null}" style="color:#94a3b8">—</span></td>
+                            <td style="text-align: center;"><span th:text="${book.stockQuantity}" th:style="${book.stockQuantity != null and book.stockQuantity < 10 ? 'color:#ef4444;font-weight:600' : ''}"></span></td>
+                            <td style="text-align: center;"><span class="badge-status" th:classappend="${book.isActive ? 'active' : 'inactive'}" th:text="${book.isActive ? 'Hiện' : 'Ẩn'}" style="border-radius: 999px; padding: 4px 12px; display: inline-block;"></span></td>
+                            <td style="text-align: center;">
+                                <div class="action-menu-container" style="position:relative; display:inline-block;" onclick="event.stopPropagation()">
+                                    <button type="button" class="btn-action-dots" onclick="toggleActionMenu(this)" style="background:transparent;border:none;cursor:pointer;padding:4px 8px;border-radius:4px;color:#64748b;transition:background 0.2s;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='transparent'"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
+                                    <div class="action-menu-dropdown" style="display:none; position:absolute; right:0; top:100%; background:#fff; box-shadow:0 4px 12px rgba(0,0,0,0.15); border-radius:8px; z-index:10; width:110px; overflow:hidden; border:1px solid #e2e8f0; text-align:left; margin-top: 4px;">
+                                        <button type="button" onclick="openBookDrawer(this.closest('.book-row'))" style="display:block; width:100%; text-align:left; padding:8px 14px; background:none; border:none; cursor:pointer; color:#334155; font-size:13px; border-bottom:1px solid #f1f5f9; transition:background 0.2s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'">Sửa sách</button>
+                                        <form th:action="@{/admin/books/toggle/{id}(id=${book.id})}" method="POST" style="margin:0; border-bottom:1px solid #f1f5f9;">
+                                            <button type="submit" style="display:block; width:100%; text-align:left; padding:8px 14px; background:none; border:none; cursor:pointer; color:#334155; font-size:13px; transition:background 0.2s;" th:text="${book.isActive ? 'Ẩn sách' : 'Hiện sách'}" onclick="return confirm('Xác nhận thay đổi trạng thái?')" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'"></button>
+                                        </form>
+                                        <form th:action="@{/admin/books/delete/{id}(id=${book.id})}" method="POST" style="margin:0;">
+                                            <button type="submit" style="display:block; width:100%; text-align:left; padding:8px 14px; background:none; border:none; cursor:pointer; color:#ef4444; font-size:13px; transition:background 0.2s;" onclick="return confirm('Bạn có chắc chắn muốn xóa sách này?')" onmouseover="this.style.background='#fef2f2'" onmouseout="this.style.background='transparent'">Xóa sách</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div style="padding:14px 18px;border-top:1px solid #f1f5f9; display: flex; justify-content: flex-end;" th:if="${booksPage.totalPages > 1}">
+                <div th:replace="~{admin/pagination :: pagination(page=${booksPage}, url='/admin/books', qs='keyword=' + (${keyword}?:''))}"></div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+<script>
+function toggleUserMenu() { document.getElementById('userMenu').classList.toggle('open'); }
+document.addEventListener('click', function(e) { 
+    const m = document.getElementById('userMenu'); 
+    if (m && !m.contains(e.target)) m.classList.remove('open'); 
+    
+    // Đóng dropdown thao tác nếu click ra ngoài
+    if (!e.target.closest('.action-menu-container')) {
+        document.querySelectorAll('.action-menu-dropdown').forEach(menu => menu.style.display = 'none');
+    }
+});
+let searchTimeout;
+function liveSearch(form) {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => {
+        const url = new URL(form.action);
+        url.searchParams.set('keyword', form.keyword.value);
+        url.searchParams.set('page', '0');
+        
+        fetch(url)
+            .then(res => res.text())
+            .then(html => {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                const newCard = doc.querySelector('.admin-card');
+                if (newCard) {
+                    document.querySelector('.admin-card').innerHTML = newCard.innerHTML;
+                    history.pushState(null, '', url);
+                }
+            });
+    }, 400);
+}
+
+setTimeout(() => { document.querySelectorAll('.admin-alert').forEach(el => { el.style.transition='opacity 0.5s'; el.style.opacity='0'; setTimeout(()=>el.remove(),500); }); }, 4000);
+
+function toggleActionMenu(btn) {
+    const menus = document.querySelectorAll('.action-menu-dropdown');
+    const targetMenu = btn.nextElementSibling;
+    
+    menus.forEach(m => {
+        if (m !== targetMenu) m.style.display = 'none';
+    });
+    
+    if (targetMenu.style.display === 'block') {
+        targetMenu.style.display = 'none';
+    } else {
+        targetMenu.style.display = 'block';
+        const rect = btn.getBoundingClientRect();
+        targetMenu.style.position = 'fixed';
+        targetMenu.style.top = (rect.bottom + 4) + 'px';
+        targetMenu.style.left = (rect.right - targetMenu.offsetWidth - 24) + 'px';
+        targetMenu.style.zIndex = '9999';
+    }
+}
+
+function toggleCustomCatDropdown() {
+    const menu = document.getElementById('customCatDropdownMenu');
+    menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+}
+
+function selectCategory(optionElement) {
+    const catId = optionElement.getAttribute('data-id');
+    const selectEl = document.getElementById('drawerBookCategories');
+    const option = Array.from(selectEl.options).find(o => o.value === catId);
+    if(option && !option.selected) {
+        option.selected = true;
+        renderSelectedCategories();
+    }
+}
+
+function removeCategory(catId) {
+    const selectEl = document.getElementById('drawerBookCategories');
+    const option = Array.from(selectEl.options).find(o => o.value === catId);
+    if(option) option.selected = false;
+    renderSelectedCategories();
+}
+
+function renderSelectedCategories() {
+    const container = document.getElementById('selectedCategoriesContainer');
+    const selectEl = document.getElementById('drawerBookCategories');
+    
+    container.innerHTML = '';
+    Array.from(selectEl.options).forEach(opt => {
+        if(opt.selected) {
+            const chip = document.createElement('div');
+            chip.style.cssText = 'background:#f1f5f9;border:1px solid #e2e8f0;border-radius:16px;padding:4px 12px;font-size:13px;color:#334155;display:flex;align-items:center;gap:6px;transition:all 0.2s;';
+            chip.innerHTML = `
+                ${opt.text}
+                <svg onclick="removeCategory('${opt.value}')" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="cursor:pointer;color:#94a3b8;" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='#94a3b8'"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            `;
+            container.appendChild(chip);
+        }
+    });
+
+    const options = document.querySelectorAll('.cat-option');
+    options.forEach(optDiv => {
+        const id = optDiv.getAttribute('data-id');
+        const isSelected = Array.from(selectEl.options).find(o => o.value === id)?.selected;
+        if(isSelected) {
+            optDiv.style.display = 'none';
+        } else {
+            optDiv.style.display = 'block';
+        }
+    });
+}
+
+function openAddBookDrawer() {
+    openBookDrawer(null);
+}
+
+function openBookDrawer(row) {
+    document.querySelectorAll('.action-menu-dropdown').forEach(m => m.style.display = 'none');
+
+    const titleEl = document.getElementById('drawerTitle');
+    const form = document.getElementById('addBookForm');
+    const btnSubmit = document.getElementById('drawerSubmitBtn');
+    const selectEl = document.getElementById('drawerBookCategories');
+
+    Array.from(selectEl.options).forEach(opt => opt.selected = false);
+
+    if (row) {
+        titleEl.innerText = 'Sửa sách';
+        btnSubmit.innerText = 'Lưu thay đổi';
+        form.action = '/admin/books/edit/' + row.getAttribute('data-id');
+        
+        form.title.value = row.getAttribute('data-title') || '';
+        document.getElementById('drawerSlug').value = row.getAttribute('data-slug') || '';
+        form.isbn.value = row.getAttribute('data-isbn') || '';
+        form.basePrice.value = row.getAttribute('data-baseprice') || '';
+        form.salePrice.value = row.getAttribute('data-saleprice') || '';
+        form.stockQuantity.value = row.getAttribute('data-stock') || '';
+        form.coverImageUrl.value = row.getAttribute('data-cover') || '';
+        form.publisherName.value = row.getAttribute('data-publisher') || '';
+        form.authorNames.value = row.getAttribute('data-authors') || '';
+        form.description.value = row.getAttribute('data-desc') || '';
+
+        const cats = row.getAttribute('data-categories');
+        if (cats) {
+            const catIds = cats.split(',');
+            Array.from(selectEl.options).forEach(opt => {
+                if(catIds.includes(opt.value)) opt.selected = true;
+            });
+        }
+    } else {
+        titleEl.innerText = 'Thêm sách mới';
+        btnSubmit.innerText = 'Lưu sách';
+        form.action = '/admin/books/add';
+        form.reset();
+        document.getElementById('drawerSlug').value = '';
+    }
+
+    renderSelectedCategories();
+
+    document.getElementById('addBookDrawerOverlay').classList.add('open');
+    document.getElementById('addBookDrawer').classList.add('open');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeAddBookDrawer() {
+    document.getElementById('addBookDrawerOverlay').classList.remove('open');
+    document.getElementById('addBookDrawer').classList.remove('open');
+    document.getElementById('customCatDropdownMenu').style.display = 'none';
+    document.body.style.overflow = '';
+}
+</script>
+
+<!-- BOOK DRAWER -->
+<div id="addBookDrawerOverlay" class="drawer-overlay" onclick="closeAddBookDrawer()"></div>
+<div id="addBookDrawer" class="admin-drawer">
+    <div class="drawer-header">
+        <h2 id="drawerTitle" style="font-size: 18px; font-weight: 700; color: #0f172a; margin: 0;">Thêm sách mới</h2>
+        <button type="button" onclick="closeAddBookDrawer()" style="background:none;border:none;cursor:pointer;color:#64748b;font-size:24px;line-height:1;padding:0;">&times;</button>
+    </div>
+    <div class="drawer-body">
+        <form th:action="@{/admin/books/add}" method="POST" id="addBookForm">
+            <input type="hidden" name="slug" id="drawerSlug">
+            <div style="display:flex;gap:16px;margin-bottom:16px;">
+                <div class="form-group" style="flex:2;">
+                    <label style="display:block;margin-bottom:6px;font-weight:600;color:#334155;font-size:13px;">Tên sách <span style="color:#ef4444">*</span></label>
+                    <input type="text" name="title" required style="width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none;transition:border-color 0.2s;" onfocus="this.style.borderColor='#3b82f6'" onblur="this.style.borderColor='#e2e8f0'">
+                </div>
+                <div class="form-group" style="flex:1;">
+                    <label style="display:block;margin-bottom:6px;font-weight:600;color:#334155;font-size:13px;">ISBN</label>
+                    <input type="text" name="isbn" placeholder="Ví dụ: 978..." style="width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none;transition:border-color 0.2s;" onfocus="this.style.borderColor='#3b82f6'" onblur="this.style.borderColor='#e2e8f0'">
+                </div>
+            </div>
+            <div style="display:flex;gap:16px;margin-bottom:16px;">
+                <div class="form-group" style="flex:1;">
+                    <label style="display:block;margin-bottom:6px;font-weight:600;color:#334155;font-size:13px;">Giá gốc (đ) <span style="color:#ef4444">*</span></label>
+                    <input type="number" name="basePrice" required min="0" style="width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none;" onfocus="this.style.borderColor='#3b82f6'" onblur="this.style.borderColor='#e2e8f0'">
+                </div>
+                <div class="form-group" style="flex:1;">
+                    <label style="display:block;margin-bottom:6px;font-weight:600;color:#334155;font-size:13px;">Giá bán (đ)</label>
+                    <input type="number" name="salePrice" min="0" style="width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none;" onfocus="this.style.borderColor='#3b82f6'" onblur="this.style.borderColor='#e2e8f0'">
+                </div>
+            </div>
+            <div style="display:flex;gap:16px;margin-bottom:16px;">
+                <div class="form-group" style="flex:1;">
+                    <label style="display:block;margin-bottom:6px;font-weight:600;color:#334155;font-size:13px;">Tồn kho</label>
+                    <input type="number" name="stockQuantity" value="0" readonly style="width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none;background:#f8fafc;color:#94a3b8;cursor:not-allowed;" title="Tồn kho được cập nhật tự động khi nhập hàng hoặc có đơn hàng mới">
+                </div>
+                <div class="form-group" style="flex:1;">
+                    <label style="display:block;margin-bottom:6px;font-weight:600;color:#334155;font-size:13px;">Ảnh bìa (URL)</label>
+                    <input type="text" name="coverImageUrl" placeholder="https://" style="width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none;" onfocus="this.style.borderColor='#3b82f6'" onblur="this.style.borderColor='#e2e8f0'">
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label style="display:block;margin-bottom:6px;font-weight:600;color:#334155;font-size:13px;">Nhà xuất bản</label>
+                <input type="text" name="publisherName" placeholder="Ví dụ: NXB Trẻ" style="width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none;" onfocus="this.style.borderColor='#3b82f6'" onblur="this.style.borderColor='#e2e8f0'">
+            </div>
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label style="display:block;margin-bottom:6px;font-weight:600;color:#334155;font-size:13px;">Danh mục <span style="color:#ef4444">*</span></label>
+                
+                <select name="categoryIds" id="drawerBookCategories" multiple style="display:none;">
+                    <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.name}"></option>
+                </select>
+
+                <div style="position:relative;">
+                    <div id="customCatDropdownToggle" style="width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;background:#fff;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:border-color 0.2s;" onmouseover="this.style.borderColor='#cbd5e1'" onmouseout="this.style.borderColor='#e2e8f0'" onclick="toggleCustomCatDropdown()">
+                        <span style="color:#64748b;">-- Chọn danh mục --</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#94a3b8;"><polyline points="6 9 12 15 18 9"/></svg>
+                    </div>
+                    
+                    <div id="customCatDropdownMenu" style="display:none;position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid #e2e8f0;border-radius:8px;margin-top:4px;max-height:220px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,0.08);z-index:100;">
+                        <div th:if="${categories.empty}" style="padding:10px 14px;color:#94a3b8;font-size:14px;text-align:center;">Không có danh mục nào</div>
+                        <div class="cat-option" th:each="cat : ${categories}" th:data-id="${cat.id}" th:data-name="${cat.name}" onclick="selectCategory(this)" style="padding:10px 14px;cursor:pointer;font-size:14px;color:#334155;border-bottom:1px solid #f8fafc;transition:background 0.2s;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='transparent'">
+                            <span th:text="${cat.name}"></span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="selectedCategoriesContainer" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;"></div>
+            </div>
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label style="display:block;margin-bottom:6px;font-weight:600;color:#334155;font-size:13px;">Tác giả (cách nhau bởi dấu phẩy)</label>
+                <input type="text" name="authorNames" placeholder="Ví dụ: Nguyễn Nhật Ánh, J.K. Rowling" style="width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none;" onfocus="this.style.borderColor='#3b82f6'" onblur="this.style.borderColor='#e2e8f0'">
+            </div>
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label style="display:block;margin-bottom:6px;font-weight:600;color:#334155;font-size:13px;">Mô tả</label>
+                <textarea name="description" rows="5" style="width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;resize:vertical;outline:none;font-family:inherit;" onfocus="this.style.borderColor='#3b82f6'" onblur="this.style.borderColor='#e2e8f0'"></textarea>
+            </div>
+        </form>
+    </div>
+    <div class="drawer-footer" style="padding: 16px 24px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 12px; background: #f8fafc;">
+        <button type="button" class="btn-admin secondary" onclick="closeAddBookDrawer()" style="padding: 10px 20px; border-radius: 8px; font-weight: 600;">Hủy bỏ</button>
+        <button type="submit" form="addBookForm" id="drawerSubmitBtn" class="btn-admin primary" style="padding: 10px 20px; border-radius: 8px; font-weight: 600;">Lưu sách</button>
+    </div>
+</div>
+
+</body>
+</html>

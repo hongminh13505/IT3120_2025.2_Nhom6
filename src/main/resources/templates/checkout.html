@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thanh toán - BookSpace</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        body { background: #f5f5f5; }
+        .checkout-layout { display: flex; gap: 20px; align-items: flex-start; max-width: 1200px; margin: 0 auto; padding: 20px 0; }
+        .checkout-left { flex: 1; display: flex; flex-direction: column; gap: 20px; }
+        .checkout-right { width: 380px; flex-shrink: 0; display: flex; flex-direction: column; gap: 20px; }
+        
+        .checkout-box { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .checkout-box-title { font-size: 15px; text-transform: uppercase; margin: 0 0 15px 0; color: #333; font-weight: 600; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+        
+        .form-group { margin-bottom: 15px; display: flex; align-items: center; gap: 15px; }
+        .form-group label { width: 150px; font-size: 14px; color: #333; font-weight: 500; flex-shrink: 0; }
+        .form-group input, .form-group select { flex: 1; padding: 10px 15px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; outline: none; }
+        .form-group select { appearance: none; -webkit-appearance: none; background: #fff url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="%23333" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>') no-repeat right 15px center; padding-right: 40px; }
+        .form-group input:focus, .form-group select:focus { border-color: #288ad6; }
+        
+        .radio-group { display: flex; align-items: center; gap: 12px; margin-bottom: 15px; cursor: pointer; }
+        .radio-group input[type="radio"] { width: 18px; height: 18px; accent-color: #c92127; cursor: pointer; margin: 0; }
+        .radio-group label { font-size: 14px; color: #333; cursor: pointer; flex: 1; display: flex; align-items: center; gap: 10px; }
+        
+        .btn-checkout { background: #c92127; color: #fff; border: none; width: 100%; padding: 14px; border-radius: 4px; font-weight: bold; font-size: 16px; cursor: pointer; transition: 0.2s; text-transform: uppercase; }
+        .btn-checkout:hover { background: #b01920; }
+        
+        .order-item { display: flex; gap: 15px; padding: 15px 0; border-bottom: 1px dashed #eee; }
+        .order-item:last-child { border-bottom: none; padding-bottom: 0; }
+    </style>
+</head>
+<body>
+    <div th:replace="~{fragments/header :: header}"></div>
+
+    <main class="main-content container">
+        <form th:action="@{/checkout/process}" method="POST" id="checkoutForm">
+            <div class="checkout-layout">
+                <!-- Left Column -->
+                <div class="checkout-left">
+                    <!-- Shipping Address -->
+                    <div class="checkout-box">
+                        <h3 class="checkout-box-title">ĐỊA CHỈ GIAO HÀNG</h3>
+                        <div class="form-group">
+                            <label>Họ và tên người nhận</label>
+                            <input type="text" name="fullName" placeholder="Nhập họ và tên người nhận" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" name="email" placeholder="Nhập email" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Số điện thoại</label>
+                            <input type="text" name="phone" placeholder="Ví dụ: 0979123xxx (10 ký tự số)" required pattern="[0-9]{10}">
+                        </div>
+                        <div class="form-group">
+                            <label>Quốc gia</label>
+                            <select name="country">
+                                <option value="VN">Việt Nam</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Tỉnh/Thành Phố</label>
+                            <select name="city" required>
+                                <option value="">Chọn tỉnh/thành phố</option>
+                                <option value="Hà Nội">Hà Nội</option>
+                                <option value="Hồ Chí Minh">Hồ Chí Minh</option>
+                                <option value="Đà Nẵng">Đà Nẵng</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Quận/Huyện</label>
+                            <input type="text" name="district" placeholder="Nhập quận/huyện" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Phường/Xã</label>
+                            <input type="text" name="ward" placeholder="Nhập phường/xã" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Địa chỉ nhận hàng</label>
+                            <input type="text" name="addressLine1" placeholder="Nhập địa chỉ nhận hàng" required>
+                        </div>
+                    </div>
+
+
+                    <!-- Payment Method -->
+                    <div class="checkout-box">
+                        <h3 class="checkout-box-title">PHƯƠNG THỨC THANH TOÁN</h3>
+                        <label class="radio-group">
+                            <input type="radio" name="paymentMethod" value="VNPAY">
+                            <span>VNPAY</span>
+                        </label>
+                        <label class="radio-group">
+                            <input type="radio" name="paymentMethod" value="COD" checked>
+                            <span>Thanh toán bằng tiền mặt khi nhận hàng</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Right Column -->
+                <div class="checkout-right">
+
+
+                    <!-- Order Review -->
+                    <div class="checkout-box">
+                        <h3 class="checkout-box-title">KIỂM TRA LẠI ĐƠN HÀNG</h3>
+                        
+                        <div class="order-item" th:each="item : ${cartItems}">
+                            <img th:src="${item.book.coverImageUrl != null ? item.book.coverImageUrl : '/images/placeholder.png'}" style="width: 70px; height: 90px; object-fit: contain;">
+                            <div style="flex: 1;">
+                                <div style="font-size: 14px; color: #333; margin-bottom: 5px; line-height: 1.4;" th:text="${item.book.title}">Tên sách</div>
+                                <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+                                    <div>
+                                        <div style="font-weight: bold; color: #333; font-size: 14px;" th:text="${#numbers.formatDecimal(item.book.salePrice, 0, 'COMMA', 0, 'POINT')} + 'đ'">Giá</div>
+                                        <div style="font-size: 12px; color: #999; text-decoration: line-through;" th:if="${item.book.basePrice != null and item.book.basePrice.doubleValue() > item.book.salePrice.doubleValue()}" th:text="${#numbers.formatDecimal(item.book.basePrice, 0, 'COMMA', 0, 'POINT')} + 'đ'">Giá cũ</div>
+                                    </div>
+                                    <div style="font-size: 13px; color: #555;">x<span th:text="${item.quantity}">1</span></div>
+                                    <div style="font-weight: bold; color: #f5a623; font-size: 15px;" th:text="${#numbers.formatDecimal(item.book.salePrice.doubleValue() * item.quantity, 0, 'COMMA', 0, 'POINT')} + 'đ'">Thành tiền</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #eee;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; color: #555;">
+                                <span>Thành tiền</span>
+                                <span style="color:#333; font-weight:500;" th:text="${#numbers.formatDecimal(total, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; color: #555;">
+                                <span>Thuế VAT (10%)</span>
+                                <span style="color:#333; font-weight:500;" th:text="${#numbers.formatDecimal(total.doubleValue() * 0.1, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; color: #555;">
+                                <span>Khuyến mãi</span>
+                                <span style="color:#333; font-weight:500;" th:text="${discount > 0 ? '-' : ''} + ${#numbers.formatDecimal(discount, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px; padding-top: 15px; border-top: 1px dashed #eee;">
+                                <span style="font-weight: bold; font-size: 15px; color:#333;">Tổng Số Tiền (gồm VAT)</span>
+                                <span style="font-weight: bold; font-size: 22px; color: #c92127;" th:text="${#numbers.formatDecimal(finalTotal, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="btn-checkout">Xác nhận thanh toán</button>
+                </div>
+            </div>
+        </form>
+    </main>
+    
+    <div th:replace="~{fragments/footer :: footer}"></div>
+
+    <!-- Promo Modal -->
+    <div id="promoModal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); align-items: center; justify-content: center;">
+        <div style="background: white; border-radius: 8px; width: 500px; max-width: 90%; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+            <!-- Header -->
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; border-bottom: 1px solid #eee;">
+                <div style="display: flex; align-items: center; gap: 10px; font-weight: bold; color: #288ad6; font-size: 15px;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+                    CHỌN MÃ KHUYẾN MÃI
+                </div>
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <span style="font-size: 13px; color: #666; cursor: pointer;">Hướng dẫn sử dụng Gift Card ⓘ</span>
+                    <span onclick="closePromoModal()" style="cursor: pointer; font-size: 24px; color: #999; line-height: 1;">&times;</span>
+                </div>
+            </div>
+            <!-- Body -->
+            <div style="padding: 20px; max-height: 70vh; overflow-y: auto; background: #f9f9f9;">
+                <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 20px;">
+                    <input type="text" placeholder="Nhập mã khuyến mãi / Gift Card" style="flex: 1; padding: 10px 15px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; outline: none; background: #fff;">
+                    <button type="button" style="background: #288ad6; color: white; border: none; padding: 10px 15px; border-radius: 4px; font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap;">Áp dụng</button>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; margin-bottom: 15px; align-items: baseline;">
+                    <h4 style="margin: 0; font-size: 15px; color: #333;">Mã giảm giá</h4>
+                    <span style="font-size: 13px; color: #666;">Áp dụng tối đa: 1</span>
+                </div>
+                
+                <!-- Promo Item 1 -->
+                <div style="display: flex; background: #fff; border: 1px solid #eee; border-radius: 8px; margin-bottom: 15px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                    <div style="width: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: 1px dashed #ddd; padding: 15px; background: #fff;">
+                        <div style="width: 46px; height: 46px; background: #888; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 20px; margin-bottom: 8px;">%</div>
+                        <span style="font-size: 12px; color: #333;">Mã giảm</span>
+                    </div>
+                    <div style="flex: 1; padding: 15px; position: relative;">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                            <div style="font-weight: bold; font-size: 14px; margin-bottom: 6px; color:#333;">Mã Giảm 70K - Toàn Sàn</div>
+                            <svg width="18" height="18" fill="none" stroke="#288ad6" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                        </div>
+                        <div style="font-size: 12px; color: #555; margin-bottom: 6px; line-height:1.4;">Đơn hàng từ 999k - Không bao gồm giá trị của các sản phẩm sau Manga, Ngoại...</div>
+                        <div style="font-size: 11px; color: #999; margin-bottom: 10px;">HSD: 31/05/2026</div>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div style="flex-grow: 1; margin-right: 15px;">
+                                <div style="height: 4px; background: #e0e0e0; border-radius: 2px; width: 100%;">
+                                    <div style="height: 100%; background: #288ad6; border-radius: 2px; width: 60%;"></div>
+                                </div>
+                                <div style="font-size: 11px; color: #666; margin-top: 6px;">Mua thêm 999.000 đ</div>
+                            </div>
+                            <button type="button" style="background: #288ad6; color: white; border: none; padding: 6px 14px; border-radius: 4px; font-weight: 600; font-size: 12px; cursor: pointer;">Mua thêm</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Promo Item 2 -->
+                <div style="display: flex; background: #fff; border: 1px solid #eee; border-radius: 8px; margin-bottom: 15px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                    <div style="width: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: 1px dashed #ddd; padding: 15px; background: #fff;">
+                        <div style="width: 46px; height: 46px; background: #888; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 20px; margin-bottom: 8px;">%</div>
+                        <span style="font-size: 12px; color: #333;">Mã giảm</span>
+                    </div>
+                    <div style="flex: 1; padding: 15px; position: relative;">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                            <div style="font-weight: bold; font-size: 14px; margin-bottom: 6px; color:#333;">Mã Giảm 30K - Toàn Sàn</div>
+                            <svg width="18" height="18" fill="none" stroke="#288ad6" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                        </div>
+                        <div style="font-size: 12px; color: #555; margin-bottom: 6px; line-height:1.4;">Đơn hàng từ 499k - Không bao gồm giá trị của các sản phẩm sau Manga, Ngoại...</div>
+                        <div style="font-size: 11px; color: #999; margin-bottom: 10px;">HSD: 31/05/2026</div>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div style="flex-grow: 1; margin-right: 15px;">
+                                <div style="height: 4px; background: #e0e0e0; border-radius: 2px; width: 100%;">
+                                    <div style="height: 100%; background: #288ad6; border-radius: 2px; width: 30%;"></div>
+                                </div>
+                                <div style="font-size: 11px; color: #666; margin-top: 6px;">Mua thêm 499.000 đ</div>
+                            </div>
+                            <button type="button" style="background: #288ad6; color: white; border: none; padding: 6px 14px; border-radius: 4px; font-weight: 600; font-size: 12px; cursor: pointer;">Mua thêm</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="text-align: center; margin-top: 20px; padding-bottom: 10px;">
+                    <a href="javascript:void(0)" style="font-size: 13px; color: #288ad6; text-decoration: none;">Xem thêm v</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openPromoModal() {
+            document.getElementById('promoModal').style.display = 'flex';
+        }
+        function closePromoModal() {
+            document.getElementById('promoModal').style.display = 'none';
+        }
+        
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            var modal = document.getElementById('promoModal');
+            if (event.target == modal) {
+                closePromoModal();
+            }
+        }
+    </script>
+</body>
+</html>

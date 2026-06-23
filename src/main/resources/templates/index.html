@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookSpace - Thế giới sách trực tuyến</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .toast-success {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 16px 20px;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 6px;
+            color: #166534;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            z-index: 9999;
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+        .toast-success.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    
+    <div th:replace="~{fragments/header :: header}"></div>
+
+    <main class="main-content container">
+        <!-- Banner and Categories Menu -->
+        <div class="home-top-section" th:if="${keyword == null}">
+            <div class="banner-slider">
+            </div>
+        </div>
+
+        <!-- Flash Sale Section -->
+        <div class="flash-sale-section" th:if="${flashSale != null && keyword == null}" id="flash-sale-section">
+            <div class="flash-sale-header-box">
+                <div class="flash-sale-title-group">
+                    <div class="flash-sale-label"><i>FLA<span class="flash-bolt">⚡</span>H SALE</i></div>
+                    <div class="countdown-wrapper">
+                        <span class="countdown-label">Kết thúc trong</span>
+                        <div class="countdown-timer" id="countdown-timer">
+                            <span class="fs-time-box" id="fs-hours">00</span>
+                            <span class="fs-time-sep">:</span>
+                            <span class="fs-time-box" id="fs-minutes">00</span>
+                            <span class="fs-time-sep">:</span>
+                            <span class="fs-time-box" id="fs-seconds">00</span>
+                        </div>
+                    </div>
+                </div>
+                <a href="#" class="flash-sale-viewall-blue">Xem tất cả ›</a>
+            </div>
+            <div class="flash-sale-products-wrapper">
+                <div class="flash-sale-products" id="flash-sale-products">
+                    <div class="flash-product-card" th:each="item : ${flashSaleItems}">
+                        <div class="flash-product-image">
+                            <a th:href="@{/book/{slug}(slug=${item.book.slug})}">
+                                <img th:src="${item.book.coverImageUrl != null ? item.book.coverImageUrl : 'https://placehold.co/400x600/f0f0f0/CCC?text=Book'}" 
+                                     onerror="this.src='https://placehold.co/400x600/f0f0f0/CCC?text=Book+Cover'" 
+                                     th:alt="${item.book.title}">
+                            </a>
+                        </div>
+                        <div class="flash-product-info">
+                            <a th:href="@{/book/{slug}(slug=${item.book.slug})}" style="text-decoration:none;"><h3 class="flash-product-title" th:text="${item.book.title}">Book Title</h3></a>
+                            <div class="flash-price-row">
+                                <span class="flash-sale-price" th:text="${#numbers.formatDecimal(item.flashPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                                <span class="flash-discount-badge" th:text="'-' + ${item.discountPercentage} + '%'">-40%</span>
+                            </div>
+                            <div class="flash-base-price">
+                                <span th:text="${#numbers.formatDecimal(item.book.basePrice, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                            </div>
+                            <div class="flash-progress-bar">
+                                <div class="flash-progress-fill" th:style="'width: ' + (${item.soldPercentage > 0 ? (item.soldPercentage < 10 ? 10 : item.soldPercentage) : 0}) + '%;'"></div>
+                                <span class="flash-progress-text" th:text="'Đã bán ' + ${item.soldCount}">Đã bán 0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button class="flash-scroll-btn flash-scroll-right" id="flash-scroll-right" onclick="scrollFlashSale(1)">›</button>
+            </div>
+        </div>
+        
+        <!-- Trending Section -->
+        <div class="trending-section" th:if="${keyword == null and (not #lists.isEmpty(trendingWeekly) or not #lists.isEmpty(hotDiscountBooks))}">
+            <div class="trending-header-bg">
+                <div class="trending-icon-box">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+                      <polyline points="16 7 22 7 22 13"></polyline>
+                    </svg>
+                </div>
+                <h2>Xu Hướng Mua Sắm</h2>
+            </div>
+            <div class="trending-tabs">
+                <button id="tab-btn-weekly" class="trending-tab active" onclick="switchTrendingTab('weekly')">Xu Hướng Theo Tuần</button>
+                <button id="tab-btn-hot" class="trending-tab" onclick="switchTrendingTab('hot')">Sách HOT - Giảm Sốc</button>
+            </div>
+            
+            <!-- Tab Content Weekly -->
+            <div id="trending-weekly" class="trending-content active">
+                <div class="flash-sale-products-wrapper">
+                    <div class="flash-sale-products">
+                        <div class="flash-product-card" th:each="book : ${trendingWeekly}" th:with="isFlashSale=${flashSaleMap != null and flashSaleMap.containsKey(book.id)}, fsItem=${isFlashSale ? flashSaleMap.get(book.id) : null}" th:classappend="${isFlashSale ? 'flash-sale-active' : ''}">
+                            <div class="fs-tag-box" th:if="${isFlashSale}">Flash Sale</div>
+                            <div class="flash-product-image">
+                                <a th:href="@{/book/{slug}(slug=${book.slug})}">
+                                    <img th:src="${book.coverImageUrl != null ? book.coverImageUrl : '/images/placeholder.png'}" onerror="this.src='https://placehold.co/400x600/f0f0f0/CCC?text=Book+Cover'" th:alt="${book.title}">
+                                </a>
+                            </div>
+                            <div class="flash-product-info">
+                                <a th:href="@{/book/{slug}(slug=${book.slug})}" style="text-decoration:none;"><h3 class="flash-product-title" th:text="${book.title}">Book Title</h3></a>
+                                <div class="flash-price-row">
+                                    <span class="flash-sale-price" th:if="${isFlashSale}" th:text="${#numbers.formatDecimal(fsItem.flashPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'" style="color:#ff7e00;">0 đ</span>
+                                    <span class="flash-sale-price" th:unless="${isFlashSale}" th:text="${#numbers.formatDecimal(book.salePrice, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                                    
+                                    <span class="flash-discount-badge" th:if="${isFlashSale and book.basePrice != null and book.basePrice.doubleValue() > 0}" th:text="'-' + ${#numbers.formatDecimal((book.basePrice.doubleValue() - fsItem.flashPrice.doubleValue()) * 100 / book.basePrice.doubleValue(), 0, 0)} + '%'">-0%</span>
+                                    <span class="flash-discount-badge" th:if="${!isFlashSale and book.discountPercentage > 0}" th:text="'-' + ${book.discountPercentage} + '%'">-0%</span>
+                                </div>
+                                <div class="flash-base-price">
+                                    <span th:text="${#numbers.formatDecimal(book.basePrice, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Content Hot -->
+            <div id="trending-hot" class="trending-content" style="display: none;">
+                <div class="flash-sale-products-wrapper">
+                    <div class="flash-sale-products">
+                        <div class="flash-product-card" th:each="book : ${hotDiscountBooks}" th:with="isFlashSale=${flashSaleMap != null and flashSaleMap.containsKey(book.id)}, fsItem=${isFlashSale ? flashSaleMap.get(book.id) : null}" th:classappend="${isFlashSale ? 'flash-sale-active' : ''}">
+                            <div class="fs-tag-box" th:if="${isFlashSale}">Flash Sale</div>
+                            <div class="flash-product-image">
+                                <a th:href="@{/book/{slug}(slug=${book.slug})}">
+                                    <img th:src="${book.coverImageUrl != null ? book.coverImageUrl : '/images/placeholder.png'}" onerror="this.src='https://placehold.co/400x600/f0f0f0/CCC?text=Book+Cover'" th:alt="${book.title}">
+                                </a>
+                            </div>
+                            <div class="flash-product-info">
+                                <a th:href="@{/book/{slug}(slug=${book.slug})}" style="text-decoration:none;"><h3 class="flash-product-title" th:text="${book.title}">Book Title</h3></a>
+                                <div class="flash-price-row">
+                                    <span class="flash-sale-price" th:if="${isFlashSale}" th:text="${#numbers.formatDecimal(fsItem.flashPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'" style="color:#ff7e00;">0 đ</span>
+                                    <span class="flash-sale-price" th:unless="${isFlashSale}" th:text="${#numbers.formatDecimal(book.salePrice, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                                    
+                                    <span class="flash-discount-badge" th:if="${isFlashSale and book.basePrice != null and book.basePrice.doubleValue() > 0}" th:text="'-' + ${#numbers.formatDecimal((book.basePrice.doubleValue() - fsItem.flashPrice.doubleValue()) * 100 / book.basePrice.doubleValue(), 0, 0)} + '%'">-0%</span>
+                                    <span class="flash-discount-badge" th:if="${!isFlashSale and book.discountPercentage > 0}" th:text="'-' + ${book.discountPercentage} + '%'">-0%</span>
+                                </div>
+                                <div class="flash-base-price">
+                                    <span th:text="${#numbers.formatDecimal(book.basePrice, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <script>
+            function switchTrendingTab(tab) {
+                document.querySelectorAll('.trending-tab').forEach(el => el.classList.remove('active'));
+                document.getElementById('trending-weekly').style.display = 'none';
+                document.getElementById('trending-hot').style.display = 'none';
+                
+                if(tab === 'weekly') {
+                    document.getElementById('tab-btn-weekly').classList.add('active');
+                    document.getElementById('trending-weekly').style.display = 'block';
+                } else {
+                    document.getElementById('tab-btn-hot').classList.add('active');
+                    document.getElementById('trending-hot').style.display = 'block';
+                }
+            }
+            </script>
+        </div>
+
+        <!-- Best Sellers -->
+        <div class="trending-section best-sellers-section" th:if="${keyword == null and not #lists.isEmpty(bestSellers)}">
+            <div class="trending-header-bg">
+                <div class="trending-icon-box">
+                    <svg width="14" height="14" viewBox="0 0 448 512" fill="currentColor">
+                        <path d="M159.3 5.4c7.8-7.3 19.9-7.2 27.7 .1c27.6 25.9 53.5 53.8 77.7 84c11-14.4 23.5-30.1 37-42.9c7.9-7.4 20.1-7.4 28 .1c34.6 33 63.9 76.6 84.5 118c20.3 40.8 33.8 82.5 33.8 111.9C448 404.2 348.2 512 224 512C98.4 512 0 404.1 0 276.5c0-38.4 17.8-85.3 45.4-131.7C73.3 97.7 112.7 48.6 159.3 5.4zM225.7 416c25.3 0 47.7-7 68.8-21c42.1-29.4 53.4-88.2 28.1-134.4c-4.5-9-16-9.6-22.5-2l-25.2 29.3c-6.6 7.6-18.5 7.4-24.7-1c-16.5-22.3-33-47.5-49.8-74.8c-4-6.4-11.7-9.4-19-7.6c-7.3 1.8-12.7 8-13.6 15.4c-6.8 54-47 98.7-101.4 100.9c-8.9 .4-14.9 8.6-13.6 17.4c6.2 41 40.5 77.9 86 77.9z"/>
+                    </svg>
+                </div>
+                <h2 style="font-size: 16px; font-weight: 700; margin: 0; color: #333333;">SÁCH BÁN CHẠY NHẤT</h2>
+            </div>
+            <div class="trending-content">
+                <div class="product-container">
+                <div class="product-card" th:each="book : ${bestSellers}" th:with="isFlashSale=${flashSaleMap != null and flashSaleMap.containsKey(book.id)}, fsItem=${isFlashSale ? flashSaleMap.get(book.id) : null}" th:classappend="${isFlashSale ? 'flash-sale-active' : ''}">
+                            <div class="fs-tag-box" th:if="${isFlashSale}">Flash Sale</div>
+                            <div class="product-image">
+                                <a th:href="@{/book/{slug}(slug=${book.slug})}">
+                                    <img th:src="${book.coverImageUrl != null ? book.coverImageUrl : '/images/placeholder.png'}" onerror="this.src='https://placehold.co/400x600/f0f0f0/CCC?text=Book+Cover'" th:alt="${book.title}">
+                                </a>
+                            </div>
+                            <div class="product-info">
+                                <a th:href="@{/book/{slug}(slug=${book.slug})}" style="text-decoration:none;"><h3 class="product-title" th:text="${book.title}">Book Title</h3></a>
+                        <div class="product-price-row">
+                            <span class="sale-price" th:if="${isFlashSale}" th:text="${#numbers.formatDecimal(fsItem.flashPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'" style="color:#ff7e00;">0 đ</span>
+                            <span class="sale-price" th:unless="${isFlashSale}" th:text="${#numbers.formatDecimal(book.salePrice, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                            
+                            <span class="discount-badge" th:if="${isFlashSale and book.basePrice != null and book.basePrice.doubleValue() > 0}" th:text="'-' + ${#numbers.formatDecimal((book.basePrice.doubleValue() - fsItem.flashPrice.doubleValue()) * 100 / book.basePrice.doubleValue(), 0, 0)} + '%'">-0%</span>
+                            <span class="discount-badge" th:if="${!isFlashSale and book.discountPercentage > 0}" th:text="'-' + ${book.discountPercentage} + '%'">-0%</span>
+                        </div>
+                        <div class="base-price">
+                            <span th:text="${#numbers.formatDecimal(book.basePrice, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                        </div>
+
+                    </div>
+                </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- New Arrivals -->
+        <div class="trending-section new-arrivals-section" th:if="${keyword == null and not #lists.isEmpty(newBooks)}">
+            <div class="trending-header-bg">
+                <div class="trending-icon-box">
+                    <svg width="14" height="14" viewBox="0 0 448 512" fill="currentColor">
+                        <path d="M96 0C43 0 0 43 0 96V416c0 53 43 96 96 96H384h32c17.7 0 32-14.3 32-32s-14.3-32-32-32V384c17.7 0 32-14.3 32-32V32c0-17.7-14.3-32-32-32H384 96zm0 384H352v64H96c-17.7 0-32-14.3-32-32s14.3-32 32-32z"/>
+                    </svg>
+                </div>
+                <h2 style="font-size: 16px; font-weight: 700; margin: 0; color: #333333;">SÁCH MỚI CẬP NHẬT</h2>
+            </div>
+            <div class="trending-content">
+                <div class="product-container">
+                <div class="product-card" th:each="book : ${newBooks}" th:with="isFlashSale=${flashSaleMap != null and flashSaleMap.containsKey(book.id)}, fsItem=${isFlashSale ? flashSaleMap.get(book.id) : null}" th:classappend="${isFlashSale ? 'flash-sale-active' : ''}">
+                            <div class="fs-tag-box" th:if="${isFlashSale}">Flash Sale</div>
+                            <div class="product-image">
+                                <a th:href="@{/book/{slug}(slug=${book.slug})}">
+                                    <img th:src="${book.coverImageUrl != null ? book.coverImageUrl : '/images/placeholder.png'}" onerror="this.src='https://placehold.co/400x600/f0f0f0/CCC?text=Book+Cover'" th:alt="${book.title}">
+                                </a>
+                            </div>
+                            <div class="product-info">
+                                <a th:href="@{/book/{slug}(slug=${book.slug})}" style="text-decoration:none;"><h3 class="product-title" th:text="${book.title}">Book Title</h3></a>
+                        <div class="product-price-row">
+                            <span class="sale-price" th:if="${isFlashSale}" th:text="${#numbers.formatDecimal(fsItem.flashPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'" style="color:#ff7e00;">0 đ</span>
+                            <span class="sale-price" th:unless="${isFlashSale}" th:text="${#numbers.formatDecimal(book.salePrice, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                            
+                            <span class="discount-badge" th:if="${isFlashSale and book.basePrice != null and book.basePrice.doubleValue() > 0}" th:text="'-' + ${#numbers.formatDecimal((book.basePrice.doubleValue() - fsItem.flashPrice.doubleValue()) * 100 / book.basePrice.doubleValue(), 0, 0)} + '%'">-0%</span>
+                            <span class="discount-badge" th:if="${!isFlashSale and book.discountPercentage > 0}" th:text="'-' + ${book.discountPercentage} + '%'">-0%</span>
+                        </div>
+                        <div class="base-price">
+                            <span th:text="${#numbers.formatDecimal(book.basePrice, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                        </div>
+
+                    </div>
+                </div>
+                </div>
+            </div>
+        </div>
+
+        
+        <!-- Search/Publisher/Category Results -->
+        <div class="product-section search-results-section" th:if="${keyword != null}" style="margin-top: 20px;">
+            <div class="section-header" th:if="${categorySlug != null}" style="background: #fff; padding: 15px; border-bottom: 2px solid #f2f2f2; margin-bottom: 20px;">
+                <h2 style="font-size: 18px; font-weight: 700; color: #333; margin: 0;" th:text="${keyword}">Danh mục</h2>
+            </div>
+            
+            <div th:class="${categorySlug != null} ? 'product-container category-grid-6' : 'product-container'">
+                <div class="product-card" th:each="book : ${books}" th:with="isFlashSale=${flashSaleMap != null and flashSaleMap.containsKey(book.id)}, fsItem=${isFlashSale ? flashSaleMap.get(book.id) : null}" th:classappend="${isFlashSale ? 'flash-sale-active' : ''}">
+                    <div class="fs-tag-box" th:if="${isFlashSale}">Flash Sale</div>
+                    <div class="product-image">
+                        <a th:href="@{/book/{slug}(slug=${book.slug})}">
+                            <img th:src="${book.coverImageUrl != null ? book.coverImageUrl : '/images/placeholder.png'}" th:alt="${book.title}">
+                        </a>
+                    </div>
+                    <div class="product-info">
+                        <a th:href="@{/book/{slug}(slug=${book.slug})}" style="text-decoration:none;"><h3 class="product-title" th:text="${book.title}">Book Title</h3></a>
+                        <div class="product-price-row">
+                            <span class="sale-price" th:if="${isFlashSale}" th:text="${#numbers.formatDecimal(fsItem.flashPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'" style="color:#ff7e00;">0 đ</span>
+                            <span class="sale-price" th:unless="${isFlashSale}" th:text="${#numbers.formatDecimal(book.salePrice, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                            
+                            <span class="discount-badge" th:if="${isFlashSale and book.basePrice != null and book.basePrice.doubleValue() > 0}" th:text="'-' + ${#numbers.formatDecimal((book.basePrice.doubleValue() - fsItem.flashPrice.doubleValue()) * 100 / book.basePrice.doubleValue(), 0, 0)} + '%'">-0%</span>
+                            <span class="discount-badge" th:if="${!isFlashSale and book.discountPercentage > 0}" th:text="'-' + ${book.discountPercentage} + '%'">-0%</span>
+                        </div>
+                        <div class="base-price">
+                            <span th:text="${#numbers.formatDecimal(book.basePrice, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                        </div>
+
+                    </div>
+                    </div>
+                </div>
+                <div th:if="${#lists.isEmpty(books)}" class="no-result" style="width: 100%; text-align: center; padding: 50px;">
+                    Không tìm thấy sản phẩm nào!
+                </div>
+            </div>
+            
+            <!-- Pagination -->
+            <div th:if="${totalPages != null and totalPages > 1}" class="pagination-container" style="display: flex; justify-content: center; gap: 8px; margin-top: 30px; margin-bottom: 20px;">
+                <a th:if="${currentPage > 1}" th:href="${categorySlug != null ? '/category/' + categorySlug + '?page=' + (currentPage - 1) : '/search?keyword=' + keyword + '&page=' + (currentPage - 1)}" style="padding: 8px 12px; border: 1px solid #ddd; background: #fff; text-decoration: none; color: #333; border-radius: 4px;">&lt;</a>
+                <th:block th:if="${totalPages <= 4}">
+                    <a th:each="i : ${#numbers.sequence(1, totalPages)}" th:href="${categorySlug != null ? '/category/' + categorySlug + '?page=' + i : '/search?keyword=' + keyword + '&page=' + i}" th:text="${i}" th:style="${i == currentPage ? 'padding: 8px 12px; border: 1px solid #C92127; background: #C92127; color: #fff; text-decoration: none; border-radius: 4px;' : 'padding: 8px 12px; border: 1px solid #ddd; background: #fff; text-decoration: none; color: #333; border-radius: 4px;'}">1</a>
+                </th:block>
+
+                <th:block th:if="${totalPages > 4}">
+                    <th:block th:if="${currentPage <= 2}">
+                        <a th:href="${categorySlug != null ? '/category/' + categorySlug + '?page=1' : '/search?keyword=' + keyword + '&page=1'}" th:text="1" th:style="${currentPage == 1 ? 'padding: 8px 12px; border: 1px solid #C92127; background: #C92127; color: #fff; text-decoration: none; border-radius: 4px;' : 'padding: 8px 12px; border: 1px solid #ddd; background: #fff; text-decoration: none; color: #333; border-radius: 4px;'}"></a>
+                        <a th:href="${categorySlug != null ? '/category/' + categorySlug + '?page=2' : '/search?keyword=' + keyword + '&page=2'}" th:text="2" th:style="${currentPage == 2 ? 'padding: 8px 12px; border: 1px solid #C92127; background: #C92127; color: #fff; text-decoration: none; border-radius: 4px;' : 'padding: 8px 12px; border: 1px solid #ddd; background: #fff; text-decoration: none; color: #333; border-radius: 4px;'}"></a>
+                        <a th:href="${categorySlug != null ? '/category/' + categorySlug + '?page=3' : '/search?keyword=' + keyword + '&page=3'}" th:text="3" th:style="${currentPage == 3 ? 'padding: 8px 12px; border: 1px solid #C92127; background: #C92127; color: #fff; text-decoration: none; border-radius: 4px;' : 'padding: 8px 12px; border: 1px solid #ddd; background: #fff; text-decoration: none; color: #333; border-radius: 4px;'}"></a>
+                        <span style="padding: 8px 12px; color: #333;">...</span>
+                        <a th:href="${categorySlug != null ? '/category/' + categorySlug + '?page=' + totalPages : '/search?keyword=' + keyword + '&page=' + totalPages}" th:text="${totalPages}" style="padding: 8px 12px; border: 1px solid #ddd; background: #fff; text-decoration: none; color: #333; border-radius: 4px;"></a>
+                    </th:block>
+
+                    <th:block th:if="${currentPage >= totalPages - 1}">
+                        <a th:href="${categorySlug != null ? '/category/' + categorySlug + '?page=1' : '/search?keyword=' + keyword + '&page=1'}" th:text="1" style="padding: 8px 12px; border: 1px solid #ddd; background: #fff; text-decoration: none; color: #333; border-radius: 4px;"></a>
+                        <span style="padding: 8px 12px; color: #333;">...</span>
+                        <a th:href="${categorySlug != null ? '/category/' + categorySlug + '?page=' + (totalPages - 2) : '/search?keyword=' + keyword + '&page=' + (totalPages - 2)}" th:text="${totalPages - 2}" th:style="${currentPage == totalPages - 2 ? 'padding: 8px 12px; border: 1px solid #C92127; background: #C92127; color: #fff; text-decoration: none; border-radius: 4px;' : 'padding: 8px 12px; border: 1px solid #ddd; background: #fff; text-decoration: none; color: #333; border-radius: 4px;'}"></a>
+                        <a th:href="${categorySlug != null ? '/category/' + categorySlug + '?page=' + (totalPages - 1) : '/search?keyword=' + keyword + '&page=' + (totalPages - 1)}" th:text="${totalPages - 1}" th:style="${currentPage == totalPages - 1 ? 'padding: 8px 12px; border: 1px solid #C92127; background: #C92127; color: #fff; text-decoration: none; border-radius: 4px;' : 'padding: 8px 12px; border: 1px solid #ddd; background: #fff; text-decoration: none; color: #333; border-radius: 4px;'}"></a>
+                        <a th:href="${categorySlug != null ? '/category/' + categorySlug + '?page=' + totalPages : '/search?keyword=' + keyword + '&page=' + totalPages}" th:text="${totalPages}" th:style="${currentPage == totalPages ? 'padding: 8px 12px; border: 1px solid #C92127; background: #C92127; color: #fff; text-decoration: none; border-radius: 4px;' : 'padding: 8px 12px; border: 1px solid #ddd; background: #fff; text-decoration: none; color: #333; border-radius: 4px;'}"></a>
+                    </th:block>
+
+                    <th:block th:if="${currentPage > 2 and currentPage < totalPages - 1}">
+                        <a th:href="${categorySlug != null ? '/category/' + categorySlug + '?page=1' : '/search?keyword=' + keyword + '&page=1'}" th:text="1" style="padding: 8px 12px; border: 1px solid #ddd; background: #fff; text-decoration: none; color: #333; border-radius: 4px;"></a>
+                        <span style="padding: 8px 12px; color: #333;">...</span>
+                        <a th:href="${categorySlug != null ? '/category/' + categorySlug + '?page=' + currentPage : '/search?keyword=' + keyword + '&page=' + currentPage}" th:text="${currentPage}" style="padding: 8px 12px; border: 1px solid #C92127; background: #C92127; color: #fff; text-decoration: none; border-radius: 4px;"></a>
+                        <span style="padding: 8px 12px; color: #333;">...</span>
+                        <a th:href="${categorySlug != null ? '/category/' + categorySlug + '?page=' + totalPages : '/search?keyword=' + keyword + '&page=' + totalPages}" th:text="${totalPages}" style="padding: 8px 12px; border: 1px solid #ddd; background: #fff; text-decoration: none; color: #333; border-radius: 4px;"></a>
+                    </th:block>
+                </th:block>
+                <a th:if="${currentPage < totalPages}" th:href="${categorySlug != null ? '/category/' + categorySlug + '?page=' + (currentPage + 1) : '/search?keyword=' + keyword + '&page=' + (currentPage + 1)}" style="padding: 8px 12px; border: 1px solid #ddd; background: #fff; text-decoration: none; color: #333; border-radius: 4px;">&gt;</a>
+            </div>
+        </div>
+        
+    </main>
+    
+    <div th:replace="~{fragments/footer :: footer}"></div>
+
+    <!-- Flash Sale Countdown Script -->
+    <script th:if="${flashSale != null}" th:inline="javascript">
+        (function() {
+            var endTimeStr = /*[[${flashSaleEndTime}]]*/ '';
+            if (!endTimeStr) return;
+            
+            var endTime = new Date(endTimeStr).getTime();
+            
+            function updateCountdown() {
+                var now = new Date().getTime();
+                var diff = endTime - now;
+                
+                if (diff <= 0) {
+                    document.getElementById('fs-hours').textContent = '00';
+                    document.getElementById('fs-minutes').textContent = '00';
+                    document.getElementById('fs-seconds').textContent = '00';
+                    return;
+                }
+                
+                var hours = Math.floor(diff / (1000 * 60 * 60));
+                var minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                var seconds = Math.floor((diff % (1000 * 60)) / 1000);
+                
+                document.getElementById('fs-hours').textContent = hours.toString().padStart(2, '0');
+                document.getElementById('fs-minutes').textContent = minutes.toString().padStart(2, '0');
+                document.getElementById('fs-seconds').textContent = seconds.toString().padStart(2, '0');
+            }
+            
+            updateCountdown();
+            setInterval(updateCountdown, 1000);
+        })();
+        
+        function scrollFlashSale(direction) {
+            var container = document.getElementById('flash-sale-products');
+            var scrollAmount = 280;
+            container.scrollBy({ left: direction * scrollAmount, behavior: 'smooth' });
+        }
+
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'toast-success';
+            toast.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>' + message + '</span>';
+            document.body.appendChild(toast);
+            
+            // Trigger reflow
+            toast.offsetHeight;
+            
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Checkout success alert
+        document.addEventListener("DOMContentLoaded", function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('checkout_success')) {
+                const type = urlParams.get('checkout_success');
+                if (type === 'vnpay') {
+                    showToast('Thanh toán VNPAY thành công!');
+                } else if (type === 'cod') {
+                    showToast('Đặt hàng thành công! Admin sẽ liên hệ và xử lý đơn hàng sớm nhất.');
+                }
+                const url = new URL(window.location);
+                url.searchParams.delete('checkout_success');
+                window.history.replaceState({}, '', url);
+            }
+        });
+    </script>
+</body>
+</html>

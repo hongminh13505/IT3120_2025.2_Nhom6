@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giao dịch - BookSpace Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <style>
+        .filter-panel,
+        .sort-panel {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: calc(100% + 8px);
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            box-shadow: 0 10px 32px rgba(0, 0, 0, 0.13);
+            z-index: 9999;
+            padding: 8px 0;
+        }
+
+        .filter-panel.open,
+        .sort-panel.open {
+            display: block;
+        }
+
+        .filter-panel {
+            min-width: 190px;
+        }
+
+        .sort-panel {
+            min-width: 165px;
+        }
+
+        .status-item,
+        .sort-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 18px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #334155;
+            cursor: pointer;
+            transition: background 0.13s;
+            user-select: none;
+        }
+
+        .status-item:hover,
+        .sort-item:hover {
+            background: #fef2f2;
+            color: #C92127;
+        }
+
+        .status-item.active,
+        .sort-item.active {
+            color: #C92127;
+            font-weight: 700;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #cbd5e1;
+            flex-shrink: 0;
+        }
+
+        .status-item.active .status-dot {
+            background: #C92127;
+        }
+
+        .tx-row {
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .tx-row:hover td {
+            background: #fef9f9;
+        }
+
+        .action-menu-container {
+            position: relative;
+            display: inline-block;
+        }
+
+        .btn-action-dots {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .btn-action-dots:hover {
+            background: #f1f5f9;
+        }
+
+        .action-menu-dropdown {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 4px 0;
+            min-width: 155px;
+            text-align: left;
+        }
+
+        .action-menu-item {
+            width: 100%;
+            text-align: left;
+            background: none;
+            border: none;
+            padding: 8px 16px;
+            font-size: 13px;
+            color: #334155;
+            cursor: pointer;
+            display: block;
+            transition: background 0.2s;
+            text-decoration: none;
+            font-family: inherit;
+        }
+
+        .action-menu-item:hover {
+            background: #f8fafc;
+        }
+
+        .action-menu-item.confirm:hover {
+            color: #10b981;
+        }
+
+        .action-menu-item.fail:hover {
+            color: #ef4444;
+        }
+
+        /* DRAWER STYLES */
+        .drawer-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.4);
+            z-index: 10000;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            backdrop-filter: blur(2px);
+        }
+
+        .drawer {
+            position: fixed;
+            top: 0;
+            right: -550px;
+            width: 500px;
+            height: 100%;
+            background: #fff;
+            z-index: 10001;
+            box-shadow: -4px 0 24px rgba(0, 0, 0, 0.1);
+            transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .drawer.open {
+            right: 0;
+        }
+
+        .drawer-overlay.open {
+            display: block;
+            opacity: 1;
+        }
+
+        .drawer-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .drawer-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1e293b;
+            margin: 0;
+        }
+
+        .btn-close-drawer {
+            background: none;
+            border: none;
+            color: #64748b;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            display: flex;
+        }
+
+        .btn-close-drawer:hover {
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+
+        .drawer-body {
+            padding: 24px;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .detail-row {
+            display: flex;
+            margin-bottom: 16px;
+            border-bottom: 1px dashed #e2e8f0;
+            padding-bottom: 8px;
+        }
+
+        .detail-label {
+            width: 160px;
+            color: #64748b;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .detail-value {
+            flex: 1;
+            color: #0f172a;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-badge.success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-badge.pending {
+            background: #fef9c3;
+            color: #854d0e;
+        }
+
+        .status-badge.failed {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+    </style>
+</head>
+
+<body class="admin-body">
+    <div class="admin-wrapper">
+        <div th:replace="~{admin/sidebar :: sidebar('transactions')}"></div>
+        <div class="admin-main">
+            <div th:replace="~{admin/adminheader :: adminheader('Giao dịch')}"></div>
+
+            <div th:if="${successMsg}" class="admin-alert success" style="margin:14px 28px 0;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="20 6 9 17 4 12" />
+                </svg>
+                <span th:text="${successMsg}"></span>
+            </div>
+
+            <div class="admin-content">
+                <div
+                    style="background:#fff;border-radius:12px;margin-bottom:18px;padding:14px 18px;box-shadow:0 1px 6px rgba(0,0,0,0.04);border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                    <form id="txSearchForm" th:action="@{/admin/transactions}" method="GET"
+                        style="display:flex;gap:8px;align-items:center;flex:1;">
+                        <input type="hidden" name="status" id="hiddenStatus" th:value="${selectedStatus}">
+                        <input type="hidden" name="method" id="hiddenMethod" th:value="${selectedMethod}">
+                        <input type="hidden" name="sort" id="hiddenSort" th:value="${selectedSort}">
+
+                        <input type="text" name="keyword" id="txKeyword" th:value="${keyword}"
+                            placeholder="Mã GD, mã ĐH, tên KH..." oninput="txLiveSearch()"
+                            style="padding:8px 14px;border:1px solid #e2e8f0;border-radius:8px;outline:none;font-size:13.5px;min-width:240px;transition:border-color 0.2s;"
+                            onfocus="this.style.borderColor='#C92127'" onblur="this.style.borderColor='#e2e8f0'">
+                        <button type="submit" class="btn-admin primary" style="padding:8px 18px;">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" style="margin-right:6px;">
+                                <circle cx="11" cy="11" r="8" />
+                                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                            </svg>
+                            Tìm kiếm
+                        </button>
+                    </form>
+
+                    <div style="display:flex;gap:10px;">
+                        <div style="position:relative;">
+                            <button type="button" class="btn-admin secondary" onclick="toggleMethodPanel(event)"
+                                style="background:#f8fafc;border:1px solid #e2e8f0;color:#334155;padding:8px 14px;min-width:145px;display:flex;justify-content:space-between;align-items:center;">
+                                <span style="display:flex;align-items:center;gap:6px;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <rect x="2" y="5" width="20" height="14" rx="2" ry="2"></rect>
+                                        <line x1="2" y1="10" x2="22" y2="10"></line>
+                                    </svg>
+                                    <span id="methodLabel" style="color:#C92127;font-weight:700;"
+                                        th:text="${selectedMethod != null and !selectedMethod.isEmpty()} ? ${selectedMethod} : 'Tất cả PT'"></span>
+                                </span>
+                                <svg id="methodIcon" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </button>
+                            <div class="filter-panel" id="methodPanel">
+                                <div class="status-item"
+                                    th:classappend="${selectedMethod == null or selectedMethod == ''} ? 'active'"
+                                    onclick="applyMethod('')">
+                                    <div class="status-dot"></div>Tất cả phương thức
+                                </div>
+                                <div class="status-item" th:each="m : ${allMethods}"
+                                    th:classappend="${selectedMethod == m.name()} ? 'active'"
+                                    th:data-method="${m.name()}" onclick="applyMethod(this.getAttribute('data-method'))">
+                                    <div class="status-dot"></div><span th:text="${m.name()}"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="position:relative;">
+                            <button type="button" class="btn-admin secondary" onclick="toggleStatusPanel(event)"
+                                style="background:#f8fafc;border:1px solid #e2e8f0;color:#334155;padding:8px 14px;min-width:145px;display:flex;justify-content:space-between;align-items:center;">
+                                <span style="display:flex;align-items:center;gap:6px;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                                    </svg>
+                                    <span id="statusLabel" style="color:#C92127;font-weight:700;"
+                                        th:text="${selectedStatus != null and !selectedStatus.isEmpty()} ? ${selectedStatus} : 'Tất cả TT'"></span>
+                                </span>
+                                <svg id="statusIcon" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </button>
+                            <div class="filter-panel" id="statusPanel">
+                                <div class="status-item"
+                                    th:classappend="${selectedStatus == null or selectedStatus == ''} ? 'active'"
+                                    onclick="applyStatus('')">
+                                    <div class="status-dot"></div>Tất cả trạng thái
+                                </div>
+                                <div class="status-item" th:each="st : ${allStatuses}"
+                                    th:classappend="${selectedStatus == st.name()} ? 'active'"
+                                    th:data-status="${st.name()}" onclick="applyStatus(this.getAttribute('data-status'))">
+                                    <div class="status-dot"></div><span th:text="${st.name()}"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="admin-card" style="padding:0;overflow:hidden;">
+                    <table class="admin-table" id="txTable">
+                        <thead>
+                            <tr>
+                                <th style="text-align:center;">Mã GD</th>
+                                <th style="text-align:center;">Đơn hàng</th>
+                                <th>Khách hàng</th>
+                                <th style="text-align:center;">Số tiền</th>
+                                <th style="text-align:center;">Phương thức</th>
+                                <th style="text-align:center;">Trạng thái</th>
+                                <th style="text-align:center;">Thời gian</th>
+                                <th style="text-align:center; width:80px;">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="tx : ${txPage.content}" class="tx-row"
+                                th:data-tx-id="${'#TR' + #numbers.formatInteger(tx.id, 5)}"
+                                th:data-order-id="${'#ORD' + #numbers.formatInteger(tx.order.id, 5)}"
+                                th:data-raw-order-id="${tx.order.id}"
+                                th:data-customer="${tx.order.user != null ? tx.order.user.fullName : 'Guest'}"
+                                th:data-amount="${#numbers.formatDecimal(tx.amount, 0, 'COMMA', 0, 'POINT') + ' đ'}"
+                                th:data-method="${tx.paymentMethod != null ? tx.paymentMethod.name() : 'N/A'}"
+                                th:data-status="${tx.status.name()}"
+                                th:data-date="${tx.transactionDate != null ? #temporals.format(tx.transactionDate, 'dd/MM/yyyy HH:mm') : '—'}"
+                                onclick="openTxDrawer(this, event)">
+
+                                <td style="text-align:center;"><strong>#TR<span
+                                            th:text="${#numbers.formatInteger(tx.id, 5)}"></span></strong></td>
+                                <td style="text-align:center; color:#2563eb; font-weight:500;"
+                                    th:text="${'#ORD' + #numbers.formatInteger(tx.order.id, 5)}"></td>
+                                <td>
+                                    <div th:if="${tx.order.user != null}">
+                                        <strong th:text="${tx.order.user.fullName}"></strong>
+                                        <small style="display:block;color:#94a3b8;"
+                                            th:text="${tx.order.user.email}"></small>
+                                    </div>
+                                    <div th:if="${tx.order.user == null}" style="color:#94a3b8">—</div>
+                                </td>
+                                <td style="text-align:center;"><strong style="color:#C92127;"
+                                        th:text="${#numbers.formatDecimal(tx.amount, 0, 'COMMA', 0, 'POINT') + ' đ'}"></strong>
+                                </td>
+                                <td style="text-align:center;">
+                                    <span th:if="${tx.paymentMethod != null}"
+                                        th:text="${tx.paymentMethod.name()}"></span>
+                                    <span th:if="${tx.paymentMethod == null}" style="color:#94a3b8">—</span>
+                                </td>
+                                <td style="text-align:center;">
+                                    <span class="badge-status" th:classappend="${tx.status.name().toLowerCase()}"
+                                        th:text="${tx.status.name()}"
+                                        style="border-radius:999px;padding:4px 14px;display:inline-block;"></span>
+                                </td>
+                                <td style="text-align:center;"
+                                    th:text="${tx.transactionDate != null ? #temporals.format(tx.transactionDate, 'dd/MM/yyyy HH:mm') : '—'}">
+                                </td>
+
+                                <!-- 3 dots action -->
+                                <td style="text-align:center;" onclick="event.stopPropagation()">
+                                    <div th:if="${tx.paymentMethod != null and tx.paymentMethod.name() == 'COD'}" class="action-menu-container">
+                                        <button class="btn-action-dots" type="button"
+                                            onclick="toggleActionMenu(event, this)"
+                                            onmouseover="this.style.background='#f1f5f9'"
+                                            onmouseout="this.style.background='transparent'">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <circle cx="12" cy="12" r="1"></circle>
+                                                <circle cx="12" cy="5" r="1"></circle>
+                                                <circle cx="12" cy="19" r="1"></circle>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${txPage.content.empty}">
+                                <td colspan="8" style="text-align:center;padding:40px 20px;color:#64748b;">
+                                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1"
+                                        stroke-width="1.5" style="margin-bottom:12px;">
+                                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                        <line x1="3" y1="9" x2="21" y2="9"></line>
+                                        <line x1="9" y1="21" x2="9" y2="9"></line>
+                                    </svg>
+                                    <p style="margin:0;">Không tìm thấy giao dịch nào</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Phân trang -->
+                <div style="padding:14px 18px;border-top:1px solid #f1f5f9;display:flex;justify-content:flex-end;"
+                    th:if="${txPage.totalPages > 1}">
+                    <div th:replace="~{admin/pagination :: pagination(page=${txPage}, url='/admin/transactions', qs='status=' + (${selectedStatus}?:'') + '&amp;method=' + (${selectedMethod}?:'') + '&amp;keyword=' + (${keyword}?:'') + '&amp;sort=' + (${selectedSort}?:''))}"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dropdown Menu Actions (Rendered outside the overflow-hidden table) -->
+    <div id="globalActionMenu" class="action-menu-dropdown">
+        <form id="confirmForm" method="POST" style="margin:0;">
+            <button type="submit" class="action-menu-item confirm"
+                onclick="return confirmAction(event, 'Xác nhận thanh toán cho giao dịch này?')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    style="margin-right:6px;vertical-align:-2px;">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                Xác nhận thanh toán
+            </button>
+        </form>
+        <form id="failForm" method="POST" style="margin:0;">
+            <button type="submit" class="action-menu-item fail"
+                onclick="return confirmAction(event, 'Đánh dấu thất bại cho giao dịch này?')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    style="margin-right:6px;vertical-align:-2px;">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+                Đánh dấu thất bại
+            </button>
+        </form>
+    </div>
+
+    <!-- Drawer Component -->
+    <div class="drawer-overlay" id="txDrawerOverlay" onclick="closeTxDrawer()"></div>
+    <div class="drawer" id="txDrawer">
+        <div class="drawer-header">
+            <h3 class="drawer-title">Chi tiết giao dịch</h3>
+            <button class="btn-close-drawer" onclick="closeTxDrawer()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <div class="drawer-body">
+            <div class="detail-row">
+                <div class="detail-label">Mã giao dịch</div>
+                <div class="detail-value" id="drTxId"></div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">Mã đơn hàng</div>
+                <div class="detail-value" id="drOrderId" style="color:#2563eb;"></div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">Khách hàng</div>
+                <div class="detail-value" id="drCustomer"></div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">Số tiền</div>
+                <div class="detail-value" id="drAmount" style="color:#C92127;font-size:16px;"></div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">Phương thức</div>
+                <div class="detail-value" id="drMethod"></div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">Trạng thái</div>
+                <div class="detail-value">
+                    <span class="status-badge" id="drStatusBadge"></span>
+                </div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">Thời gian TT</div>
+                <div class="detail-value" id="drDate" style="color:#64748b;font-weight:500;"></div>
+            </div>
+        </div>
+        <div class="drawer-footer" style="padding:16px 24px;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;background:#f8fafc;">
+            <a id="drViewOrderBtn" href="#" class="btn-admin primary" style="padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:600;display:inline-block;">
+                Xem chi tiết đơn hàng
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // Drawer logic
+        function openTxDrawer(rowElement, event) {
+            if (event.target.closest('.action-menu-container')) return;
+
+            document.getElementById('drTxId').innerText = rowElement.getAttribute('data-tx-id');
+            document.getElementById('drOrderId').innerText = rowElement.getAttribute('data-order-id');
+            document.getElementById('drCustomer').innerText = rowElement.getAttribute('data-customer');
+            document.getElementById('drAmount').innerText = rowElement.getAttribute('data-amount');
+            document.getElementById('drMethod').innerText = rowElement.getAttribute('data-method');
+            document.getElementById('drDate').innerText = rowElement.getAttribute('data-date');
+
+            const status = rowElement.getAttribute('data-status');
+            const badge = document.getElementById('drStatusBadge');
+            badge.innerText = status;
+            badge.className = 'badge-status ' + status.toLowerCase();
+            badge.style.borderRadius = '999px';
+            badge.style.padding = '4px 14px';
+            badge.style.display = 'inline-block';
+
+            const rawOrderId = rowElement.getAttribute('data-raw-order-id');
+            document.getElementById('drViewOrderBtn').href = '/admin/orders/' + rawOrderId;
+
+            document.getElementById('txDrawerOverlay').classList.add('open');
+            document.getElementById('txDrawer').classList.add('open');
+        }
+
+        function closeTxDrawer() {
+            document.getElementById('txDrawerOverlay').classList.remove('open');
+            document.getElementById('txDrawer').classList.remove('open');
+        }
+
+        // Live search
+        function txLiveSearch() {
+            const keyword = document.getElementById('txKeyword').value.toLowerCase();
+            const rows = document.querySelectorAll('.tx-row');
+
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                if (text.includes(keyword)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        // Filters
+        function toggleStatusPanel(e) {
+            e.stopPropagation();
+            closeAllPanels();
+            document.getElementById('statusPanel').classList.toggle('open');
+            const icon = document.getElementById('statusIcon');
+            if (document.getElementById('statusPanel').classList.contains('open')) {
+                icon.innerHTML = '<polyline points="18 15 12 9 6 15"></polyline>';
+            } else {
+                icon.innerHTML = '<polyline points="6 9 12 15 18 9"></polyline>';
+            }
+        }
+
+        function toggleMethodPanel(e) {
+            e.stopPropagation();
+            closeAllPanels();
+            document.getElementById('methodPanel').classList.toggle('open');
+            const icon = document.getElementById('methodIcon');
+            if (document.getElementById('methodPanel').classList.contains('open')) {
+                icon.innerHTML = '<polyline points="18 15 12 9 6 15"></polyline>';
+            } else {
+                icon.innerHTML = '<polyline points="6 9 12 15 18 9"></polyline>';
+            }
+        }
+
+        function closeAllPanels() {
+            document.getElementById('statusPanel').classList.remove('open');
+            document.getElementById('statusIcon').innerHTML = '<polyline points="6 9 12 15 18 9"></polyline>';
+            document.getElementById('methodPanel').classList.remove('open');
+            document.getElementById('methodIcon').innerHTML = '<polyline points="6 9 12 15 18 9"></polyline>';
+            document.getElementById('globalActionMenu').style.display = 'none';
+        }
+
+        document.addEventListener('click', closeAllPanels);
+
+        function applyStatus(status) {
+            document.getElementById('hiddenStatus').value = status;
+            document.getElementById('txSearchForm').submit();
+        }
+
+        function applyMethod(method) {
+            document.getElementById('hiddenMethod').value = method;
+            document.getElementById('txSearchForm').submit();
+        }
+
+        // Action Menu
+        let currentOpenMenuBtn = null;
+        function toggleActionMenu(event, btn) {
+            event.stopPropagation();
+            const menu = document.getElementById('globalActionMenu');
+
+            if (currentOpenMenuBtn === btn && menu.style.display === 'block') {
+                menu.style.display = 'none';
+                currentOpenMenuBtn = null;
+                return;
+            }
+
+            closeAllPanels();
+
+            const rect = btn.getBoundingClientRect();
+            menu.style.display = 'block';
+
+            let topPos = rect.bottom + window.scrollY;
+            if (topPos + menu.offsetHeight > window.innerHeight + window.scrollY) {
+                topPos = rect.top + window.scrollY - menu.offsetHeight;
+            }
+
+            menu.style.top = topPos + 'px';
+            menu.style.left = (rect.right - menu.offsetWidth) + 'px';
+            currentOpenMenuBtn = btn;
+
+            // Set form action URLs
+            const row = btn.closest('tr');
+            const txIdStr = row.getAttribute('data-tx-id').replace('#TR', '');
+            const txId = parseInt(txIdStr, 10);
+
+            document.getElementById('confirmForm').action = '/admin/transactions/' + txId + '/confirm';
+            document.getElementById('failForm').action = '/admin/transactions/' + txId + '/fail';
+        }
+
+        function confirmAction(e, msg) {
+            if (!confirm(msg)) {
+                e.preventDefault();
+                return false;
+            }
+            return true;
+        }
+    </script>
+</body>
+
+</html>

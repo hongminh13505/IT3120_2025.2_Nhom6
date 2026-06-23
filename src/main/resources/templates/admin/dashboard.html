@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - BookSpace Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* ===== DASHBOARD LAYOUT ===== */
+        .dash-grid { display: flex; flex-direction: column; gap: 22px; }
+
+        /* ===== SECTION HEADER ===== */
+        .section-label {
+            font-size: 11px; font-weight: 700; color: #c0cad8;
+            letter-spacing: 1.2px; text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        /* ===== OVERVIEW CARDS — 4 cols top, 4 cols bottom ===== */
+        .overview-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+        .ov-card {
+            background: #fff;
+            border-radius: 14px;
+            padding: 18px 20px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+            display: flex; align-items: center; gap: 14px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .ov-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.08); }
+        .ov-icon {
+            width: 46px; height: 46px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            color: #fff;
+        }
+        /* Tất cả icon dùng biến thể nền đỏ đồng bộ theme */
+        .ov-icon.ic-1 { background: linear-gradient(135deg,#C92127,#e8453d); }
+        .ov-icon.ic-2 { background: linear-gradient(135deg,#b91c50,#C92127); }
+        .ov-icon.ic-3 { background: linear-gradient(135deg,#991b1b,#C92127); }
+        .ov-icon.ic-4 { background: linear-gradient(135deg,#C92127,#f87171); }
+        .ov-icon.ic-5 { background: linear-gradient(135deg,#be185d,#C92127); }
+        .ov-icon.ic-6 { background: linear-gradient(135deg,#9f1239,#C92127); }
+        .ov-icon.ic-7 { background: linear-gradient(135deg,#C92127,#fca5a5); }
+        .ov-icon.ic-8 { background: linear-gradient(135deg,#7f1d1d,#C92127); }
+        .ov-icon svg  { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .ov-label { font-size: 11.5px; color: #94a3b8; font-weight: 500; margin-bottom: 4px; }
+        .ov-value { font-size: 22px; font-weight: 800; color: #1e293b; line-height: 1; }
+        .ov-sub   { font-size: 11px; color: #cbd5e1; margin-top: 3px; }
+
+        /* ===== CHART CARD ===== */
+        .chart-card {
+            background: #fff; border-radius: 14px; padding: 22px 24px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        }
+        .chart-top {
+            display: flex; align-items: center;
+            justify-content: space-between; margin-bottom: 20px;
+        }
+        .chart-title { font-size: 15px; font-weight: 700; color: #1e293b; }
+        .period-tabs {
+            display: flex; gap: 4px;
+            background: #f1f5f9; padding: 3px; border-radius: 9px;
+        }
+        .period-tab {
+            padding: 5px 14px; border-radius: 7px; font-size: 12px;
+            font-weight: 600; color: #94a3b8; cursor: pointer;
+            border: none; background: transparent; transition: all 0.18s;
+        }
+        .period-tab.active {
+            background: #fff; color: #C92127;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+        }
+
+        /* ===== TWO COLUMN BOTTOM ===== */
+        .bottom-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .panel {
+            background: #fff; border-radius: 14px; padding: 20px 22px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        }
+        .panel-head {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 14px;
+        }
+        .panel-title { font-size: 14px; font-weight: 700; color: #1e293b; }
+        .panel-link  {
+            font-size: 12px; color: #C92127; text-decoration: none;
+            font-weight: 600;
+        }
+
+        /* ===== RECENT ORDERS TABLE ===== */
+        .dash-table { width: 100%; border-collapse: collapse; }
+        .dash-table th {
+            text-align: left; padding: 8px 10px; font-size: 10.5px;
+            font-weight: 700; color: #94a3b8; text-transform: uppercase;
+            letter-spacing: 0.5px; border-bottom: 1px solid #f1f5f9;
+        }
+        .dash-table td {
+            padding: 11px 10px; font-size: 12.5px; color: #374151;
+            border-bottom: 1px solid #f8fafc;
+        }
+        .dash-table tr:last-child td { border-bottom: none; }
+        .order-id { font-weight: 700; color: #C92127; }
+        .order-actions { display: flex; gap: 5px; }
+        .act-btn {
+            padding: 3px 9px; border-radius: 6px; font-size: 11px;
+            font-weight: 600; border: none; cursor: pointer;
+            text-decoration: none; display: inline-flex; align-items: center;
+            transition: all 0.15s;
+        }
+        .act-btn.view   { background: #f1f5f9; color: #475569; }
+        .act-btn.view:hover { background: #e2e8f0; }
+        .act-btn.edit   { background: rgba(201,33,39,0.08); color: #C92127; }
+        .act-btn.edit:hover { background: #C92127; color: #fff; }
+
+        /* ===== BEST SELLERS LIST ===== */
+        .bs-list { display: flex; flex-direction: column; gap: 12px; }
+        .bs-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 8px 0; border-bottom: 1px solid #f8fafc;
+        }
+        .bs-item:last-child { border-bottom: none; }
+        .bs-rank {
+            width: 24px; height: 24px; border-radius: 50%;
+            background: #f1f5f9; color: #94a3b8;
+            font-size: 11px; font-weight: 700;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .bs-rank.top1 { background: #fef3c7; color: #d97706; }
+        .bs-rank.top2 { background: #f1f5f9; color: #64748b; }
+        .bs-rank.top3 { background: #fce7d5; color: #c2410c; }
+        .bs-cover {
+            width: 36px; height: 50px; border-radius: 4px;
+            object-fit: cover; background: #f1f5f9; flex-shrink: 0;
+            border: 1px solid #e2e8f0;
+        }
+        .bs-info { flex: 1; min-width: 0; }
+        .bs-name {
+            font-size: 12.5px; font-weight: 600; color: #1e293b;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .bs-author { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+        .bs-sold { font-size: 13px; font-weight: 700; color: #10b981; flex-shrink: 0; }
+
+        /* ===== LOW STOCK ===== */
+        .stock-list { display: flex; flex-direction: column; gap: 10px; }
+        .stock-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 8px 12px; border-radius: 8px;
+            background: #fff9f9; border: 1px solid rgba(239,68,68,0.12);
+        }
+        .stock-warn-icon {
+            font-size: 16px; flex-shrink: 0;
+        }
+        .stock-info { flex: 1; min-width: 0; }
+        .stock-name {
+            font-size: 12.5px; font-weight: 600; color: #1e293b;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .stock-qty {
+            display: inline-block;
+            padding: 2px 9px; border-radius: 20px;
+            font-size: 11px; font-weight: 700;
+            background: rgba(239,68,68,0.1); color: #b91c1c;
+            flex-shrink: 0;
+        }
+        .stock-qty.critical { background: rgba(239,68,68,0.15); color: #7f1d1d; }
+        .empty-panel {
+            text-align: center; padding: 28px 0;
+            color: #94a3b8; font-size: 13px;
+        }
+
+        /* ===== FULL WIDTH RECENT ORDERS ===== */
+        .full-panel {
+            background: #fff; border-radius: 14px; padding: 20px 22px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        }
+
+        /* ===== STATUS BADGES ===== */
+        .bs-badge {
+            display: inline-block; padding: 3px 9px;
+            border-radius: 20px; font-size: 10.5px; font-weight: 600;
+            white-space: nowrap;
+        }
+        .bs-badge.pending    { background: #fef3c7; color: #b45309; }
+        .bs-badge.processing { background: #e0f2fe; color: #0284c7; }
+        .bs-badge.shipped    { background: #f3e8ff; color: #7e22ce; }
+        .bs-badge.delivered  { background: #dcfce7; color: #166534; }
+        .bs-badge.cancelled  { background: #fee2e2; color: #b91c1c; }
+
+        @media (max-width: 1100px) {
+            .overview-grid { grid-template-columns: repeat(4, 1fr); }
+            .bottom-row { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            .overview-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body class="admin-body">
+<div class="admin-wrapper">
+    <div th:replace="~{admin/sidebar :: sidebar('dashboard')}"></div>
+    <div class="admin-main">
+        <div th:replace="~{admin/adminheader :: adminheader('Tổng quan hệ thống')}"></div>
+        <div class="admin-content">
+
+            <div class="dash-grid">
+
+                <!-- ===== 1. OVERVIEW CARDS ===== -->
+                <div>
+                    <div class="section-label">Thống kê nhanh</div>
+                    <div class="overview-grid">
+
+                        <!-- Tổng sách -->
+                        <div class="ov-card">
+                            <div>
+                                <div class="ov-label">Tổng đầu sách</div>
+                                <div class="ov-value" th:text="${#numbers.formatInteger(totalBooks, 0, 'COMMA')}">1,250</div>
+                            </div>
+                        </div>
+
+                        <!-- Khách hàng -->
+                        <div class="ov-card">
+                            <div>
+                                <div class="ov-label">Khách hàng</div>
+                                <div class="ov-value" th:text="${#numbers.formatInteger(totalUsers, 0, 'COMMA')}">3,450</div>
+                            </div>
+                        </div>
+
+                        <!-- Tổng đơn hàng -->
+                        <div class="ov-card">
+                            <div>
+                                <div class="ov-label">Tổng đơn hàng</div>
+                                <div class="ov-value" th:text="${#numbers.formatInteger(totalOrders, 0, 'COMMA')}">8,920</div>
+                            </div>
+                        </div>
+
+                        <!-- Tổng doanh thu -->
+                        <div class="ov-card">
+                            <div>
+                                <div class="ov-label">Tổng doanh thu</div>
+                                <div class="ov-value" th:text="${#numbers.formatDecimal(totalRevenue / 1000000, 1, 'COMMA', 1, 'POINT')} + ' tr'">1,200 tr</div>
+                            </div>
+                        </div>
+
+
+
+                    </div>
+                </div>
+
+                <!-- ===== 2. BIỂU ĐỒ DOANH THU ===== -->
+                <div class="chart-card">
+                    <div class="chart-top">
+                        <div class="chart-title">Biểu đồ doanh thu</div>
+                        <div class="period-tabs">
+                            <button class="period-tab" onclick="switchPeriod('day', this)">Ngày</button>
+                            <button class="period-tab" onclick="switchPeriod('week', this)">Tuần</button>
+                            <button class="period-tab active" onclick="switchPeriod('month', this)">Tháng</button>
+                            <button class="period-tab" onclick="switchPeriod('year', this)">Năm</button>
+                        </div>
+                    </div>
+                    <div id="chartSubtitle" style="font-size:12px;color:#94a3b8;margin-bottom:16px;">Doanh thu 12 tháng gần nhất</div>
+                    <div style="position: relative; height: 300px; width: 100%;">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- ===== 3 + 4. RECENT ORDERS + BEST SELLERS ===== -->
+                <div class="bottom-row">
+
+                    <!-- 3. Đơn hàng gần đây -->
+                    <div class="full-panel">
+                        <div class="panel-head">
+                            <div class="panel-title">Đơn hàng gần đây</div>
+                            <a th:href="@{/admin/orders}" class="panel-link">Xem tất cả →</a>
+                        </div>
+                        <div style="overflow-x:auto;">
+                            <table class="dash-table">
+                                <thead>
+                                    <tr>
+                                        <th>Mã đơn</th>
+                                        <th>Khách hàng</th>
+                                        <th>Ngày đặt</th>
+                                        <th>Tổng tiền</th>
+                                        <th style="text-align:center;">Trạng thái</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="order : ${recentOrders}">
+                                        <td><span class="order-id" th:text="'#ORD-' + ${order.id}">#ORD-001</span></td>
+                                        <td th:text="${order.user != null ? (order.user.firstName + ' ' + order.user.lastName) : 'Khách'}">Nguyễn Minh</td>
+                                        <td th:text="${order.createdAt != null ? #temporals.format(order.createdAt, 'dd/MM/yyyy') : '-'}">22/06/2026</td>
+                                        <td style="font-weight:600;" th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'COMMA', 0, 'POINT')} + 'đ'">350.000đ</td>
+                                        <td style="text-align:center;">
+                                            <span th:class="'bs-badge ' + ${order.status.name().toLowerCase()}"
+                                                  th:text="${order.status.name() == 'PENDING' ? 'Chờ xác nhận' :
+                                                             order.status.name() == 'PROCESSING' ? 'Đang xử lý' :
+                                                             order.status.name() == 'SHIPPED' ? 'Đang giao' :
+                                                             order.status.name() == 'DELIVERED' ? 'Hoàn thành' : 'Đã hủy'}">
+                                                Trạng thái
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(recentOrders)}">
+                                        <td colspan="5" class="empty-panel">Chưa có đơn hàng nào</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 4. Sách bán chạy -->
+                    <div class="panel">
+                        <div class="panel-head">
+                            <div class="panel-title">Sách bán chạy</div>
+                            <a th:href="@{/admin/books}" class="panel-link">Xem tất cả →</a>
+                        </div>
+                        <div class="bs-list">
+                            <div class="bs-item" th:each="book, stat : ${bestSellingBooks}">
+                                <div class="bs-rank"
+                                     th:classappend="${stat.index == 0 ? ' top1' : (stat.index == 1 ? ' top2' : (stat.index == 2 ? ' top3' : ''))}"
+                                     th:text="${stat.index + 1}">1</div>
+                                <img class="bs-cover"
+                                     th:src="${book.coverImageUrl != null ? book.coverImageUrl : '/images/placeholder.jpg'}"
+                                     alt="Cover" onerror="this.src='/images/placeholder.jpg'">
+                                <div class="bs-info">
+                                    <div class="bs-name" th:text="${book.title}">Tên sách</div>
+                                    <div class="bs-author" th:text="${!#lists.isEmpty(book.authors) ? book.authors[0].name : 'Tác giả'}">Tác giả</div>
+                                </div>
+                                <div class="bs-sold" th:text="${book.soldQuantity} + ' cuốn'">120 cuốn</div>
+                            </div>
+                            <div th:if="${#lists.isEmpty(bestSellingBooks)}" class="empty-panel">Chưa có dữ liệu</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== 5 + 6. TỒN KHO THẤP + GIAO DỊCH COD CẦN XỬ LÝ ===== -->
+                <div class="bottom-row">
+
+                    <!-- 5. Cảnh báo tồn kho thấp -->
+                    <div class="panel">
+                        <div class="panel-head">
+                            <div class="panel-title">Cảnh báo tồn kho thấp</div>
+                            <a th:href="@{/admin/books}" class="panel-link">Quản lý sách →</a>
+                        </div>
+                        <div class="stock-list" th:if="${!#lists.isEmpty(lowStockBooks)}">
+                            <div class="stock-item" th:each="book : ${lowStockBooks}">
+                                <img class="bs-cover" style="width:26px; height:36px; border-radius:3px; margin-right:4px;"
+                                     th:src="${book.coverImageUrl != null ? book.coverImageUrl : '/images/placeholder.jpg'}"
+                                     alt="Cover" onerror="this.src='/images/placeholder.jpg'">
+                                <div class="stock-info">
+                                    <div class="stock-name" th:text="${book.title}">Tên sách</div>
+                                    <div style="font-size:11px;color:#94a3b8;margin-top:2px;"
+                                         th:text="${!#lists.isEmpty(book.authors) ? book.authors[0].name : ''}"></div>
+                                </div>
+                                <span class="stock-qty"
+                                      th:classappend="${book.stockQuantity <= 2 ? ' critical' : ''}"
+                                      th:text="${book.stockQuantity} + ' cuốn'">3 cuốn</span>
+                            </div>
+                        </div>
+                        <div class="empty-panel" th:if="${#lists.isEmpty(lowStockBooks)}">
+                            <div style="font-size:28px;margin-bottom:8px;">✅</div>
+                            Tất cả sách đang có tồn kho ổn định
+                        </div>
+                    </div>
+
+                    <!-- 6. Giao dịch COD cần xử lý -->
+                    <div class="panel">
+                        <div class="panel-head">
+                            <div class="panel-title">Giao dịch COD cần xử lý</div>
+                            <a th:href="@{/admin/transactions}" class="panel-link">Xem tất cả →</a>
+                        </div>
+                        <div th:if="${!#lists.isEmpty(pendingCodTx)}">
+                            <div style="overflow-x:auto;">
+                                <table class="dash-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Mã GD</th>
+                                            <th>Mã đơn</th>
+                                            <th>Khách hàng</th>
+                                            <th>Số tiền</th>
+                                            <th style="text-align:center;">Trạng thái</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="tx : ${pendingCodTx}">
+                                            <td style="font-weight:700;color:#C92127;"
+                                                th:text="'#TR-' + ${tx.id}">#TR-001</td>
+                                            <td th:text="${tx.order != null ? '#ORD-' + tx.order.id : '-'}">#ORD-1</td>
+                                            <td th:text="${tx.order != null and tx.order.user != null
+                                                           ? (tx.order.user.firstName + ' ' + tx.order.user.lastName)
+                                                           : 'Khách'}">Nguyễn A</td>
+                                            <td style="font-weight:600;"
+                                                th:text="${#numbers.formatDecimal(tx.amount, 0, 'COMMA', 0, 'POINT')} + 'đ'">350.000đ</td>
+                                            <td style="text-align:center;">
+                                                <span class="bs-badge pending">Chờ thanh toán</span>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="empty-panel" th:if="${#lists.isEmpty(pendingCodTx)}">
+                            <div style="font-size:28px;margin-bottom:8px;">🎉</div>
+                            Không có giao dịch COD nào đang chờ xử lý
+                        </div>
+                    </div>
+
+                </div>
+
+            </div><!-- /dash-grid -->
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+// ===== CHART DATA =====
+const chartDatasets = {
+    day: {
+        labels: /*[[${dayLabels}]]*/ ['T2','T3','T4','T5','T6','T7','CN'],
+        data: /*[[${dayData}]]*/ [3200000, 5800000, 4100000, 7200000, 6300000, 8900000, 5500000],
+        subtitle: 'Doanh thu 7 ngày gần nhất'
+    },
+    week: {
+        labels: /*[[${weekLabels}]]*/ ['Tuần 1','Tuần 2','Tuần 3','Tuần 4','Tuần 5'],
+        data: /*[[${weekData}]]*/ [28000000, 35000000, 22000000, 41000000, 38000000],
+        subtitle: 'Doanh thu 5 tuần gần nhất'
+    },
+    month: {
+        labels: /*[[${monthLabels}]]*/ ['T1','T2','T3','T4','T5','T6','T7','T8','T9','T10','T11','T12'],
+        data: /*[[${monthData}]]*/ [10000000,14000000,15000000,26000000,28000000,12000000,32000000,27000000,30000000,25000000,35000000,40000000],
+        subtitle: 'Doanh thu 12 tháng gần nhất'
+    },
+    year: {
+        labels: /*[[${yearLabels}]]*/ ['2022','2023','2024','2025','2026'],
+        data: /*[[${yearData}]]*/ [180000000, 240000000, 310000000, 420000000, 380000000],
+        subtitle: 'Doanh thu theo năm'
+    }
+};
+
+let revenueChart;
+function buildChart(period) {
+    const ctx = document.getElementById('revenueChart').getContext('2d');
+    const ds  = chartDatasets[period];
+    document.getElementById('chartSubtitle').textContent = ds.subtitle;
+
+    let gradient = ctx.createLinearGradient(0, 0, 0, 300);
+    gradient.addColorStop(0, 'rgba(201,33,39,0.18)');
+    gradient.addColorStop(1, 'rgba(201,33,39,0)');
+
+    if (revenueChart) revenueChart.destroy();
+    revenueChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: ds.labels,
+            datasets: [{
+                label: 'Doanh thu',
+                data: ds.data,
+                borderColor: '#C92127',
+                backgroundColor: gradient,
+                borderWidth: 2.5,
+                pointBackgroundColor: '#fff',
+                pointBorderColor: '#C92127',
+                pointBorderWidth: 2,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(ctx.parsed.y)
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: v => v >= 1000000 ? (v/1000000)+'M' : (v/1000)+'K',
+                        color: '#94a3b8', font: { size: 11 }
+                    },
+                    grid: { color: '#f1f5f9' },
+                    border: { display: false }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { color: '#94a3b8', font: { size: 11 } },
+                    border: { display: false }
+                }
+            },
+            interaction: { intersect: false, mode: 'index' }
+        }
+    });
+}
+
+function switchPeriod(period, el) {
+    document.querySelectorAll('.period-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    buildChart(period);
+}
+
+document.addEventListener('DOMContentLoaded', () => buildChart('month'));
+</script>
+</body>
+</html>

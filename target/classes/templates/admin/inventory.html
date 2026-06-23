@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý nhập kho- BookSpace Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <style>
+        /* ===== FILTER PANEL ===== */
+        .filter-panel {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: calc(100% + 8px);
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            box-shadow: 0 10px 32px rgba(0, 0, 0, 0.13);
+            z-index: 9999;
+            padding: 8px 0;
+            min-width: 190px;
+        }
+
+        .filter-panel.open {
+            display: block;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 18px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #334155;
+            cursor: pointer;
+            transition: background 0.13s;
+            user-select: none;
+        }
+
+        .status-item:hover {
+            background: #fef2f2;
+            color: #C92127;
+        }
+
+        .status-item.active {
+            color: #C92127;
+            font-weight: 700;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #cbd5e1;
+            flex-shrink: 0;
+        }
+
+        .status-item.active .status-dot {
+            background: #C92127;
+        }
+
+        /* ===== LOT TABLE ===== */
+        .lot-id {
+            font-weight: 700;
+            color: #C92127;
+        }
+
+        .book-cell strong {
+            display: block;
+            font-weight: 600;
+            color: #1e293b;
+            font-size: 13px;
+        }
+
+        .book-cell small {
+            color: #94a3b8;
+            font-size: 11px;
+        }
+
+        .admin-table tbody tr:hover, .order-row:hover {
+            background-color: #fef2f2 !important;
+        }
+
+        /* ===== STATUS BADGES ===== */
+        .lot-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .lot-badge.pending {
+            background: #fef3c7;
+            color: #b45309;
+        }
+
+        .lot-badge.received {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .lot-badge.cancelled {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .lot-badge-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .pending .lot-badge-dot {
+            background: #f59e0b;
+        }
+
+        .received .lot-badge-dot {
+            background: #10b981;
+        }
+
+        .cancelled .lot-badge-dot {
+            background: #ef4444;
+        }
+
+        /* ===== ACTION BUTTONS ===== */
+        .tbl-actions {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+
+        .tbl-btn {
+            padding: 4px 11px;
+            border-radius: 6px;
+            font-size: 11.5px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .tbl-btn.receive {
+            background: rgba(16, 185, 129, 0.1);
+            color: #065f46;
+        }
+
+        .tbl-btn.receive:hover {
+            background: #10b981;
+            color: #fff;
+        }
+
+        .tbl-btn.cancel {
+            background: rgba(245, 158, 11, 0.1);
+            color: #b45309;
+        }
+
+        .tbl-btn.cancel:hover {
+            background: #f59e0b;
+            color: #fff;
+        }
+
+        .tbl-btn.delete {
+            background: rgba(239, 68, 68, 0.1);
+            color: #b91c1c;
+        }
+
+        .tbl-btn.delete:hover {
+            background: #ef4444;
+            color: #fff;
+        }
+
+        /* DRAWER STYLES */
+        .drawer-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.4);
+            z-index: 10000;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            backdrop-filter: blur(2px);
+        }
+
+        .drawer {
+            position: fixed;
+            top: 0;
+            right: -550px;
+            width: 100%;
+            max-width: 500px;
+            height: 100%;
+            background: #fff;
+            z-index: 10001;
+            box-shadow: -4px 0 24px rgba(0, 0, 0, 0.1);
+            transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .drawer.open {
+            right: 0;
+        }
+
+        .drawer-overlay.open {
+            display: block;
+            opacity: 1;
+        }
+
+        .drawer-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8fafc;
+        }
+
+        .drawer-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1e293b;
+            margin: 0;
+        }
+
+        .btn-close-drawer {
+            background: none;
+            border: none;
+            color: #64748b;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            display: flex;
+        }
+
+        .btn-close-drawer:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        .drawer-body {
+            padding: 24px;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .drawer-footer {
+            padding: 16px 24px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: flex-end;
+            background: #f8fafc;
+        }
+
+        .inv-form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .inv-form-grid .full {
+            grid-column: 1 / -1;
+        }
+
+        .inv-form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .inv-form-group label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .inv-form-group input,
+        .inv-form-group select,
+        .inv-form-group textarea {
+            padding: 9px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 13px;
+            font-family: 'Inter', sans-serif;
+            color: #1e293b;
+            background: #fff;
+            outline: none;
+            transition: border-color 0.18s, box-shadow 0.18s;
+        }
+
+        .inv-form-group input:focus,
+        .inv-form-group select:focus,
+        .inv-form-group textarea:focus {
+            border-color: #C92127;
+            box-shadow: 0 0 0 3px rgba(201, 33, 39, 0.07);
+        }
+
+        .inv-form-group textarea {
+            resize: vertical;
+            min-height: 70px;
+        }
+
+        .inv-form-group .hint {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+
+<body class="admin-body">
+    <div class="admin-wrapper">
+        <div th:replace="~{admin/sidebar :: sidebar('inventory')}"></div>
+        <div class="admin-main">
+            <div th:replace="~{admin/adminheader :: adminheader('Lô hàng (Nhập kho)')}"></div>
+            <div class="admin-content">
+
+                <!-- FLASH MESSAGES -->
+                <div th:if="${successMsg}" class="admin-alert success" style="margin-bottom:18px;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    <span th:text="${successMsg}"></span>
+                </div>
+                <div th:if="${errorMsg}" class="admin-alert error" style="margin-bottom:18px;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="15" y1="9" x2="9" y2="15" />
+                        <line x1="9" y1="9" x2="15" y2="15" />
+                    </svg>
+                    <span th:text="${errorMsg}"></span>
+                </div>
+
+                <!-- ===== FILTER + ACTION ===== -->
+                <div
+                    style="background:#fff;border-radius:12px;margin-bottom:18px;padding:14px 18px;box-shadow:0 1px 6px rgba(0,0,0,0.04);border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                    <form id="filterForm" th:action="@{/admin/inventory}" method="get"
+                        style="display:flex;gap:8px;align-items:center;flex:1;">
+                        <input type="hidden" name="status" id="statusFilterInput" th:value="${selectedStatus}">
+                        <input type="text" name="keyword" placeholder="Tìm theo mã lô, tên sách, nhà cung cấp..."
+                            th:value="${keyword}" id="inv-search-input"
+                            style="padding:8px 14px;border:1px solid #e2e8f0;border-radius:8px;outline:none;font-size:13.5px;min-width:260px;transition:border-color 0.2s;"
+                            onfocus="this.style.borderColor='#C92127'" onblur="this.style.borderColor='#e2e8f0'">
+
+                        <button type="submit" class="btn-admin primary" style="padding:8px 18px;border-radius:8px;">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" style="margin-right:6px;">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                            Tìm
+                        </button>
+                    </form>
+
+                    <div style="display:flex; gap:10px;">
+                        <form th:action="@{/admin/inventory/import-excel}" method="post" enctype="multipart/form-data" id="excelImportForm" style="display:none;">
+                            <input type="file" name="file" id="excelFileInput" accept=".xlsx, .xls" onchange="if(this.files.length > 0) document.getElementById('excelImportForm').submit();">
+                        </form>
+                        <button type="button" class="btn-admin excel" onclick="document.getElementById('excelFileInput').click()"
+                            style="padding:8px 16px;border-radius:8px;display:flex;align-items:center;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" style="margin-right:6px;">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                                <line x1="12" y1="18" x2="12" y2="12"></line>
+                                <line x1="9" y1="15" x2="15" y2="15"></line>
+                            </svg>
+                            Nhập bằng Excel
+                        </button>
+
+                        <button type="button" class="btn-admin primary" onclick="openCreateModal()"
+                            style="padding:8px 16px;border-radius:8px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" style="margin-right:6px;">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            </svg>
+                            Tạo phiếu nhập kho
+                        </button>
+                    </div>
+                </div>
+
+                <div class="admin-card">
+                    <div class="admin-table-wrap">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th style="text-align:center;">Mã lô</th>
+                                    <th>Tóm tắt sách</th>
+                                    <th style="text-align:center;">Tổng SL</th>
+                                    <th style="text-align:center;">Tổng giá trị</th>
+                                    <th style="text-align:center;">Ngày tạo</th>
+                                    <th style="text-align:center;">Trạng thái</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="lot : ${lotsPage.content}" style="cursor:pointer;" th:onclick="'window.location.href=\'/admin/inventory/' + ${lot.id} + '\''" class="order-row">
+                                    <td style="text-align:center;"><span class="lot-id" th:text="'#LOT-' + ${lot.id}">#LOT-1</span></td>
+                                    <td>
+                                        <div style="font-weight: 500; color: #1e293b;">
+                                            <span th:if="${lot.items.size() == 1}" th:text="${lot.items[0].book.title}">Book Name</span>
+                                            <span th:if="${lot.items.size() > 1}" th:text="'Lô hàng gồm ' + ${lot.items.size()} + ' loại sách'">Gồm nhiều sách</span>
+                                            <span th:if="${lot.items.size() == 0}">Lô trống</span>
+                                        </div>
+                                    </td>
+                                    <td style="text-align:center;" th:text="${lot.totalQuantity}">10</td>
+                                    <td style="text-align:center; font-weight: 600; color: #0f172a;"
+                                        th:text="${lot.totalValue != null ? #numbers.formatDecimal(lot.totalValue, 0, 'COMMA', 0, 'POINT') + 'đ' : '—'}">
+                                        100,000đ
+                                    </td>
+                                    <td style="text-align:center;"
+                                        th:text="${lot.createdAt != null ? #temporals.format(lot.createdAt, 'dd/MM/yyyy HH:mm') : '—'}">
+                                        22/06/2026</td>
+                                    <td style="text-align:center;">
+                                        <span th:class="'lot-badge ' + ${lot.status.name().toLowerCase()}">
+                                            <span
+                                                th:text="${lot.status.name() == 'PENDING' ? 'Chờ nhập' :
+                                                         lot.status.name() == 'RECEIVED' ? 'Đã nhập' : 'Đã hủy'}">Status</span>
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(lotsPage.content)}">
+                                    <td colspan="6">
+                                        <div class="empty-state">
+                                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="1.2">
+                                                <path
+                                                    d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                                                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                                                <line x1="12" y1="22.08" x2="12" y2="12" />
+                                            </svg>
+                                            <h3>Chưa có lô hàng nào</h3>
+                                            <p>Nhấn "Tạo phiếu nhập kho" để bắt đầu quản lý nhập kho</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- PAGINATION -->
+                    <div style="padding:14px 18px;border-top:1px solid #f1f5f9;display:flex;justify-content:flex-end;"
+                        th:if="${lotsPage.totalPages > 1}">
+                        <div th:replace="~{admin/pagination :: pagination(page=${lotsPage}, url='/admin/inventory', qs='keyword=' + (${keyword}?:'') + '&amp;status=' + (${selectedStatus}?:''))}"></div>
+                    </div>
+                </div>
+
+            </div><!-- /admin-content -->
+        </div><!-- /admin-main -->
+    </div><!-- /admin-wrapper -->
+
+    <!-- Edit/Add Drawer Component -->
+    <div class="drawer-overlay" id="createModal" onclick="closeCreateModal()"></div>
+    <div class="drawer" id="createDrawer">
+        <div class="drawer-header">
+            <h3 class="drawer-title" id="drawerTitle">Tạo phiếu nhập kho</h3>
+            <button class="btn-close-drawer" onclick="closeCreateModal()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <div class="drawer-body">
+            <form th:action="@{/admin/inventory/create}" method="post" id="createLotForm">
+                <div class="inv-form-grid">
+                    <!-- Sách -->
+                    <div class="inv-form-group full">
+                        <label>Sách <span style="color:#C92127">*</span></label>
+                        <select name="bookId" required>
+                            <option value="">— Chọn sách —</option>
+                            <option th:each="book : ${allBooks}" th:value="${book.id}"
+                                th:text="${book.title + (book.isbn != null ? ' (' + book.isbn + ')' : '')}">Sách A
+                            </option>
+                        </select>
+                    </div>
+                    <!-- Số lượng -->
+                    <div class="inv-form-group">
+                        <label>Số lượng nhập <span style="color:#C92127">*</span></label>
+                        <input type="number" name="quantity" min="1" placeholder="VD: 50" required>
+                    </div>
+                    <!-- Giá nhập -->
+                    <div class="inv-form-group">
+                        <label>Giá nhập / cuốn (đ)</label>
+                        <input type="number" name="costPrice" min="0" step="1000" placeholder="VD: 45000">
+                        <span class="hint">Để trống nếu chưa xác định</span>
+                    </div>
+                    <!-- Nhà cung cấp -->
+                    <div class="inv-form-group">
+                        <label>Nhà cung cấp</label>
+                        <input type="text" name="supplier" maxlength="255" placeholder="VD: NXB Kim Đồng">
+                    </div>
+                    <!-- Ngày dự kiến -->
+                    <div class="inv-form-group">
+                        <label>Ngày dự kiến nhập</label>
+                        <input type="date" name="expectedDate" max="9999-12-31">
+                    </div>
+                    <!-- Ghi chú -->
+                    <div class="inv-form-group full">
+                        <label>Ghi chú</label>
+                        <textarea name="note" placeholder="Ghi chú thêm về lô hàng..."></textarea>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="drawer-footer">
+            <button type="button" class="btn-admin secondary" onclick="closeCreateModal()"
+                style="margin-right:12px;">Hủy bỏ</button>
+            <button type="submit" form="createLotForm" class="btn-admin primary">Tạo phiếu</button>
+        </div>
+    </div>
+
+    <script>
+        // Drawer
+        function openCreateModal() {
+            document.getElementById('createModal').classList.add('open');
+            document.getElementById('createDrawer').classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeCreateModal() {
+            document.getElementById('createModal').classList.remove('open');
+            document.getElementById('createDrawer').classList.remove('open');
+            document.body.style.overflow = '';
+        }
+
+        // Live search filter
+        let searchTimeout;
+        document.getElementById('inv-search-input').addEventListener('input', function () {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => document.getElementById('filterForm').submit(), 500);
+        });
+
+        // Filter Menu
+        function toggleFilterMenu() {
+            document.getElementById('filterMenu').classList.toggle('open');
+        }
+
+        document.querySelectorAll('.status-item').forEach(item => {
+            item.addEventListener('click', function () {
+                document.getElementById('statusFilterInput').value = this.getAttribute('data-status');
+                document.getElementById('filterForm').submit();
+            });
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('.filter-panel') && !e.target.closest('.btn-admin.secondary')) {
+                document.getElementById('filterMenu')?.classList.remove('open');
+            }
+        });
+    </script>
+</body>
+
+</html>

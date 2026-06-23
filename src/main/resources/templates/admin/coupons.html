@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khuyến mãi & Voucher - BookSpace Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <style>
+        .filter-panel {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: calc(100% + 8px);
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            box-shadow: 0 10px 32px rgba(0, 0, 0, 0.13);
+            z-index: 9999;
+            padding: 8px 0;
+            min-width: 190px;
+        }
+
+        .filter-panel.open {
+            display: block;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 18px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #334155;
+            cursor: pointer;
+            transition: background 0.13s;
+            user-select: none;
+        }
+
+        .status-item:hover {
+            background: #fef2f2;
+            color: #C92127;
+        }
+
+        .status-item.active {
+            color: #C92127;
+            font-weight: 700;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #cbd5e1;
+            flex-shrink: 0;
+        }
+
+        .status-item.active .status-dot {
+            background: #C92127;
+        }
+
+        .coupon-row {
+            transition: background 0.15s;
+            cursor: pointer;
+        }
+
+        .coupon-row:hover td {
+            background: #fef9f9;
+        }
+
+        .action-menu-container {
+            position: relative;
+            display: inline-block;
+        }
+
+        .btn-action-dots {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .btn-action-dots:hover {
+            background: #f1f5f9;
+        }
+
+        .action-menu-dropdown {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 4px 0;
+            min-width: 155px;
+            text-align: left;
+        }
+
+        .action-menu-item {
+            width: 100%;
+            text-align: left;
+            background: none;
+            border: none;
+            padding: 8px 16px;
+            font-size: 13px;
+            color: #334155;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.2s;
+            text-decoration: none;
+            font-family: inherit;
+        }
+
+        .action-menu-item:hover {
+            background: #f8fafc;
+        }
+
+        /* DRAWER STYLES */
+        .drawer-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.4);
+            z-index: 10000;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            backdrop-filter: blur(2px);
+        }
+
+        .drawer {
+            position: fixed;
+            top: 0;
+            right: -550px;
+            width: 100%;
+            max-width: 500px;
+            height: 100%;
+            background: #fff;
+            z-index: 10001;
+            box-shadow: -4px 0 24px rgba(0, 0, 0, 0.1);
+            transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .drawer.open {
+            right: 0;
+        }
+
+        .drawer-overlay.open {
+            display: block;
+            opacity: 1;
+        }
+
+        .drawer-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8fafc;
+        }
+
+        .drawer-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1e293b;
+            margin: 0;
+        }
+
+        .btn-close-drawer {
+            background: none;
+            border: none;
+            color: #64748b;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            display: flex;
+        }
+
+        .btn-close-drawer:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        .drawer-body {
+            padding: 24px;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .drawer-footer {
+            padding: 16px 24px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: flex-end;
+            background: #f8fafc;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #1e293b;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #C92127;
+            box-shadow: 0 0 0 3px rgba(201, 33, 39, 0.1);
+        }
+
+        .form-select {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #1e293b;
+            background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") no-repeat right 12px center;
+            appearance: none;
+        }
+
+        .form-select:focus {
+            outline: none;
+            border-color: #C92127;
+            box-shadow: 0 0 0 3px rgba(201, 33, 39, 0.1);
+        }
+
+        .badge-status {
+            display: inline-block;
+            padding: 4px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-status.active {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .badge-status.inactive {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .badge-status.expired {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .detail-row {
+            display: flex;
+            margin-bottom: 16px;
+            border-bottom: 1px dashed #e2e8f0;
+            padding-bottom: 8px;
+        }
+
+        .detail-label {
+            width: 160px;
+            color: #64748b;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .detail-value {
+            flex: 1;
+            color: #0f172a;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        /* Cải thiện padding bảng */
+        .admin-table th,
+        .admin-table td {
+            padding: 16px 24px;
+        }
+    </style>
+</head>
+
+<body class="admin-body">
+    <div class="admin-wrapper">
+        <div th:replace="~{admin/sidebar :: sidebar('coupons')}"></div>
+
+        <div class="admin-main">
+            <div th:replace="~{admin/adminheader :: adminheader('Quản lý Voucher')}"></div>
+
+            <div th:if="${successMsg}" class="admin-alert success" style="margin:14px 28px 0;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="20 6 9 17 4 12" />
+                </svg>
+                <span th:text="${successMsg}"></span>
+            </div>
+            <div th:if="${errorMsg}" class="admin-alert error"
+                style="margin:14px 28px 0; background:#fee2e2; color:#b91c1c; border-left:4px solid #b91c1c;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span th:text="${errorMsg}"></span>
+            </div>
+
+            <div class="admin-content">
+                <!-- Toolbar -->
+                <div
+                    style="background:#fff;border-radius:12px;margin-bottom:18px;padding:14px 18px;box-shadow:0 1px 6px rgba(0,0,0,0.04);border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                    <form id="filterForm" th:action="@{/admin/coupons}" method="get"
+                        style="display:flex;gap:8px;align-items:center;flex:1;">
+                        <input type="hidden" name="status" id="statusFilterInput" th:value="${selectedStatus}">
+                        <input type="text" name="keyword" class="search-input" placeholder="Tìm kiếm mã voucher..."
+                            th:value="${keyword}" oninput="liveSearch(this.form)"
+                            style="padding:8px 14px;border:1px solid #e2e8f0;border-radius:8px;outline:none;font-size:13.5px;min-width:260px;transition:border-color 0.2s;"
+                            onfocus="this.style.borderColor='#C92127'" onblur="this.style.borderColor='#e2e8f0'">
+
+                        <button type="submit" class="btn-admin primary" style="padding:8px 18px;border-radius:8px;">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" style="margin-right:6px;">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                            Tìm
+                        </button>
+                    </form>
+
+                    <div style="display:flex; gap:10px;">
+                        <div style="position:relative;">
+                            <button type="button" class="btn-admin secondary" onclick="toggleFilterMenu()"
+                                style="background:#f8fafc;border:1px solid #e2e8f0;color:#334155;padding:8px 14px;min-width:160px;display:flex;justify-content:space-between;align-items:center;border-radius:8px;">
+                                <span style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                                    </svg>
+                                    Trạng thái: <span style="color:#C92127;font-weight:700;"
+                                        th:text="${selectedStatus == null or selectedStatus.isEmpty()} ? 'Tất cả' : ${selectedStatus}"></span>
+                                </span>
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.5">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </button>
+                            <div class="filter-panel" id="filterMenu" style="top:calc(100% + 4px);">
+                                <div class="status-item"
+                                    th:classappend="${selectedStatus == null or selectedStatus.isEmpty() ? 'active' : ''}"
+                                    data-status="">
+                                    <div class="status-dot"></div><span>Tất cả</span>
+                                </div>
+                                <div class="status-item" th:classappend="${selectedStatus == 'ACTIVE' ? 'active' : ''}"
+                                    data-status="ACTIVE">
+                                    <div class="status-dot"></div><span>ACTIVE</span>
+                                </div>
+                                <div class="status-item"
+                                    th:classappend="${selectedStatus == 'INACTIVE' ? 'active' : ''}"
+                                    data-status="INACTIVE">
+                                    <div class="status-dot"></div><span>INACTIVE</span>
+                                </div>
+                                <div class="status-item" th:classappend="${selectedStatus == 'EXPIRED' ? 'active' : ''}"
+                                    data-status="EXPIRED">
+                                    <div class="status-dot"></div><span>EXPIRED</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="button" class="btn-admin primary" onclick="openCouponDrawer()"
+                            style="padding:8px 16px;border-radius:8px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" style="margin-right:6px;">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            </svg>
+                            Thêm Voucher
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="admin-card" style="padding:0;overflow:hidden;">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th style="text-align:center;">Mã Voucher</th>
+                                <th style="text-align:center;">Ngày bắt đầu</th>
+                                <th style="text-align:center;">Ngày kết thúc</th>
+                                <th style="text-align:center;">Trạng thái</th>
+                                <th style="text-align:center; width:80px;">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="c : ${couponsPage.content}" class="coupon-row"
+                                th:onclick="'openDetailDrawer(' + ${c.id} + ')'">
+                                <td style="text-align:center;">
+                                    <strong style="color:#0f172a; font-size:14px;" th:text="${c.code}"></strong>
+                                </td>
+                                <td style="text-align:center;">
+                                    <div style="font-size:14px;color:#334155;font-weight:500;"
+                                        th:text="${#temporals.format(c.startDate, 'dd/MM/yyyy HH:mm')}"></div>
+                                </td>
+                                <td style="text-align:center;">
+                                    <div style="font-size:14px;color:#334155;font-weight:500;"
+                                        th:text="${#temporals.format(c.endDate, 'dd/MM/yyyy HH:mm')}"></div>
+                                </td>
+                                <td style="text-align:center;" th:with="now=${T(java.time.LocalDateTime).now()}">
+                                    <span th:if="${!c.isActive}" class="badge-status inactive">INACTIVE</span>
+                                    <span th:if="${c.isActive and c.endDate.isBefore(now)}"
+                                        class="badge-status expired">EXPIRED</span>
+                                    <span th:if="${c.isActive and !c.endDate.isBefore(now)}"
+                                        class="badge-status active">ACTIVE</span>
+                                </td>
+                                <td style="text-align:center;" onclick="event.stopPropagation()">
+                                    <div class="action-menu-container">
+                                        <button class="btn-action-dots" type="button"
+                                            onclick="toggleActionMenu(event, this)">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <circle cx="12" cy="12" r="1"></circle>
+                                                <circle cx="12" cy="5" r="1"></circle>
+                                                <circle cx="12" cy="19" r="1"></circle>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(couponsPage.content)}">
+                                <td colspan="5" style="text-align:center;padding:40px 20px;color:#64748b;">
+                                    <p style="margin:0;">Không tìm thấy voucher nào</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div style="padding:14px 18px;border-top:1px solid #f1f5f9;display:flex;justify-content:flex-end;"
+                    th:if="${couponsPage.totalPages > 1}">
+                    <div th:replace="~{admin/pagination :: pagination(page=${couponsPage}, url='/admin/coupons', qs='keyword=' + (${keyword}?:'') + '&amp;status=' + (${selectedStatus}?:''))}"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global Dropdown Action Menu -->
+    <div id="globalActionMenu" class="action-menu-dropdown">
+        <button type="button" class="action-menu-item edit-btn" onclick="handleEditClick()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+            </svg>
+            Sửa voucher
+        </button>
+        <form id="toggleStatusForm" method="POST" style="margin:0;">
+            <button type="submit" class="action-menu-item toggle-btn"
+                onclick="return confirm('Bạn có chắc chắn muốn đổi trạng thái voucher này?')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="15" y1="9" x2="9" y2="15"></line>
+                    <line x1="9" y1="9" x2="15" y2="15"></line>
+                </svg>
+                <span id="toggleText">Vô hiệu hóa</span>
+            </button>
+        </form>
+    </div>
+
+    <!-- Edit/Add Drawer Component -->
+    <div class="drawer-overlay" id="couponDrawerOverlay" onclick="closeCouponDrawer()"></div>
+    <div class="drawer" id="couponDrawer">
+        <div class="drawer-header">
+            <h3 class="drawer-title" id="drawerTitle">Thêm Voucher</h3>
+            <button class="btn-close-drawer" onclick="closeCouponDrawer()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <div class="drawer-body">
+            <form id="couponForm" th:action="@{/admin/coupons/save}" method="POST">
+                <input type="hidden" id="couponId" name="id">
+
+                <div class="form-group">
+                    <label class="form-label">Mã Voucher *</label>
+                    <input type="text" id="couponCode" name="code" class="form-input" required
+                        placeholder="VD: SUMMER2026">
+                </div>
+
+                <div style="display:flex;gap:16px;">
+                    <div class="form-group" style="flex:1;">
+                        <label class="form-label">Loại giảm giá *</label>
+                        <select id="couponType" name="type" class="form-select" required onchange="handleTypeChange()">
+                            <option th:each="type : ${allTypes}" th:value="${type.name()}"
+                                th:text="${type.name() == 'PERCENTAGE' ? 'Phần trăm (%)' : 'Số tiền (VNĐ)'}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="flex:1;">
+                        <label class="form-label">Giá trị *</label>
+                        <input type="number" id="couponValue" name="value" class="form-input" required min="1"
+                            step="0.01">
+                    </div>
+                </div>
+
+                <div class="form-group" id="maxDiscountGroup">
+                    <label class="form-label">Giảm tối đa (VNĐ)</label>
+                    <input type="number" id="couponMaxDiscount" name="maxDiscountAmount" class="form-input" min="0"
+                        placeholder="Để trống nếu không giới hạn">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Đơn tối thiểu (VNĐ)</label>
+                    <input type="number" id="couponMinOrder" name="minOrderValue" class="form-input" min="0"
+                        placeholder="Để trống nếu áp dụng cho mọi đơn">
+                </div>
+
+                <div style="display:flex;gap:16px;">
+                    <div class="form-group" style="flex:1;">
+                        <label class="form-label">Ngày bắt đầu *</label>
+                        <input type="datetime-local" id="couponStartDate" name="startDate" class="form-input" required max="9999-12-31T23:59">
+                    </div>
+                    <div class="form-group" style="flex:1;">
+                        <label class="form-label">Ngày kết thúc *</label>
+                        <input type="datetime-local" id="couponEndDate" name="endDate" class="form-input" required max="9999-12-31T23:59">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Giới hạn số lần sử dụng</label>
+                    <input type="number" id="couponUsageLimit" name="usageLimit" class="form-input" min="1"
+                        placeholder="Để trống nếu không giới hạn">
+                </div>
+            </form>
+        </div>
+        <div class="drawer-footer">
+            <button type="button" class="btn-admin secondary" onclick="closeCouponDrawer()"
+                style="margin-right:12px;">Hủy bỏ</button>
+            <button type="submit" form="couponForm" class="btn-admin primary" id="drawerSubmitBtn">Lưu voucher</button>
+        </div>
+    </div>
+
+    <!-- Read-Only Details Drawer -->
+    <div class="drawer-overlay" id="detailDrawerOverlay" onclick="closeDetailDrawer()"></div>
+    <div class="drawer" id="detailDrawer">
+        <div class="drawer-header">
+            <h3 class="drawer-title">Chi tiết Voucher</h3>
+            <button class="btn-close-drawer" onclick="closeDetailDrawer()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <div class="drawer-body">
+            <div
+                style="text-align:center; margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px dashed #e2e8f0;">
+                <div style="font-size:12px; color:#64748b; font-weight:600; letter-spacing:1px; margin-bottom:8px;">MÃ
+                    VOUCHER</div>
+                <h2 id="detailCode"
+                    style="color:#C92127; font-size:28px; margin:0; font-weight:800; letter-spacing:2px;"></h2>
+                <div style="margin-top:12px;" id="detailStatusBadge"></div>
+            </div>
+
+            <div class="detail-row">
+                <div class="detail-label">Giá trị giảm</div>
+                <div class="detail-value" id="detailValue"></div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">Đơn tối thiểu</div>
+                <div class="detail-value" id="detailMinOrder"></div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">Giảm tối đa</div>
+                <div class="detail-value" id="detailMaxDiscount"></div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">Thời gian áp dụng</div>
+                <div class="detail-value">
+                    <div id="detailStart" style="margin-bottom:4px;"></div>
+                    <div id="detailEnd"></div>
+                </div>
+            </div>
+            <div class="detail-row" style="border-bottom:none;">
+                <div class="detail-label">Số lượng đã dùng</div>
+                <div class="detail-value">
+                    <span id="detailUsage" style="font-size:16px; font-weight:700; color:#0f172a;"></span>
+                </div>
+            </div>
+
+            <div
+                style="background:#f8fafc; border-radius:8px; padding:16px; margin-top:20px; border:1px solid #e2e8f0;">
+                <div>
+                    <div
+                        style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px; font-weight:600; color:#64748b;">
+                        <span>Tỷ lệ sử dụng mã</span>
+                        <span id="detailUsagePercent">0%</span>
+                    </div>
+                    <div style="width: 100%; height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden;">
+                        <div id="detailUsageBar"
+                            style="height: 100%; width: 0%; background: #C92127; border-radius: 999px; transition: width 0.5s ease;">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="drawer-footer">
+            <button type="button" class="btn-admin primary" id="detailEditBtn" onclick="handleEditFromDetail()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    style="margin-right:6px;">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                </svg>
+                Sửa Voucher này
+            </button>
+        </div>
+    </div>
+
+    <!-- Hidden data for JS edit population -->
+    <div style="display:none;" id="couponDataStore">
+        <span th:each="c : ${couponsPage.content}" class="cpn-data" th:data-id="${c.id}" th:data-code="${c.code}"
+            th:data-type="${c.type.name()}" th:data-value="${c.value}" th:data-min="${c.minOrderValue}"
+            th:data-max="${c.maxDiscountAmount}" th:data-start="${c.startDate}"
+            th:data-start-display="${#temporals.format(c.startDate, 'dd/MM/yyyy HH:mm')}" th:data-end="${c.endDate}"
+            th:data-end-display="${#temporals.format(c.endDate, 'dd/MM/yyyy HH:mm')}" th:data-limit="${c.usageLimit}"
+            th:data-count="${c.usageCount}" th:data-active="${c.isActive}"></span>
+    </div>
+
+    <script>
+        function toggleUserMenu() { document.getElementById('userMenu')?.classList.toggle('open'); }
+
+        // Action Menu
+        let currentEditingId = null;
+        function toggleActionMenu(event, btn) {
+            event.stopPropagation();
+            const targetMenu = document.getElementById('globalActionMenu');
+
+            if (targetMenu.style.display === 'block') {
+                targetMenu.style.display = 'none';
+            } else {
+                targetMenu.style.display = 'block';
+                const rect = btn.getBoundingClientRect();
+                targetMenu.style.top = (rect.bottom + 4) + 'px';
+                targetMenu.style.left = (rect.right - targetMenu.offsetWidth) + 'px';
+
+                // Get data
+                const row = btn.closest('tr');
+                const index = Array.from(row.parentNode.children).indexOf(row);
+                const dataSpan = document.querySelectorAll('.cpn-data')[index];
+
+                currentEditingId = dataSpan.getAttribute('data-id');
+                const isActive = dataSpan.getAttribute('data-active') === 'true';
+
+                document.getElementById('toggleStatusForm').action = '/admin/coupons/' + currentEditingId + '/toggle-status';
+                document.getElementById('toggleText').innerText = isActive ? 'Vô hiệu hóa' : 'Kích hoạt lại';
+            }
+        }
+
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('.action-menu-container') && !e.target.closest('.action-menu-dropdown')) {
+                document.getElementById('globalActionMenu').style.display = 'none';
+            }
+            if (!e.target.closest('.filter-panel') && !e.target.closest('.btn-admin.secondary')) {
+                document.getElementById('filterMenu')?.classList.remove('open');
+            }
+        });
+
+        // Detail Drawer logic
+        function formatMoney(amount) {
+            return new Intl.NumberFormat('vi-VN').format(amount) + ' đ';
+        }
+
+        function openDetailDrawer(id) {
+            const dataSpan = document.querySelector(`.cpn-data[data-id="${id}"]`);
+            if (!dataSpan) return;
+
+            currentEditingId = id;
+
+            document.getElementById('detailCode').innerText = dataSpan.getAttribute('data-code');
+
+            // Format values
+            const type = dataSpan.getAttribute('data-type');
+            const val = parseFloat(dataSpan.getAttribute('data-value'));
+            if (type === 'PERCENTAGE') {
+                document.getElementById('detailValue').innerHTML = `<span style="color:#C92127; font-size:16px;">${val}%</span>`;
+            } else {
+                document.getElementById('detailValue').innerHTML = `<span style="color:#C92127; font-size:16px;">${formatMoney(val)}</span>`;
+            }
+
+            const min = dataSpan.getAttribute('data-min');
+            document.getElementById('detailMinOrder').innerText = min ? formatMoney(min) : 'Không giới hạn';
+
+            const max = dataSpan.getAttribute('data-max');
+            document.getElementById('detailMaxDiscount').innerText = max ? formatMoney(max) : 'Không giới hạn';
+
+            document.getElementById('detailStart').innerText = 'Từ: ' + dataSpan.getAttribute('data-start-display');
+            document.getElementById('detailEnd').innerText = 'Đến: ' + dataSpan.getAttribute('data-end-display');
+
+            const count = parseInt(dataSpan.getAttribute('data-count')) || 0;
+            const limit = parseInt(dataSpan.getAttribute('data-limit'));
+            document.getElementById('detailUsage').innerText = `${count} / ${limit ? limit : '∞'}`;
+
+            if (limit && limit > 0) {
+                let percent = Math.min(100, Math.round((count / limit) * 100));
+                document.getElementById('detailUsagePercent').innerText = percent + '%';
+                document.getElementById('detailUsageBar').style.width = percent + '%';
+                document.getElementById('detailUsageBar').style.background = '#C92127';
+            } else {
+                document.getElementById('detailUsagePercent').innerText = 'Không giới hạn';
+                document.getElementById('detailUsageBar').style.width = '100%';
+                document.getElementById('detailUsageBar').style.background = '#10b981';
+            }
+
+            // Status Badge Logic
+            const isActive = dataSpan.getAttribute('data-active') === 'true';
+            const endIso = dataSpan.getAttribute('data-end');
+            const isExpired = new Date(endIso) < new Date();
+
+            let badgeHtml = '';
+            if (!isActive) badgeHtml = '<span class="badge-status inactive">INACTIVE</span>';
+            else if (isExpired) badgeHtml = '<span class="badge-status expired">EXPIRED</span>';
+            else badgeHtml = '<span class="badge-status active">ACTIVE</span>';
+            document.getElementById('detailStatusBadge').innerHTML = badgeHtml;
+
+            document.getElementById('detailDrawerOverlay').classList.add('open');
+            document.getElementById('detailDrawer').classList.add('open');
+        }
+
+        function closeDetailDrawer() {
+            document.getElementById('detailDrawerOverlay').classList.remove('open');
+            document.getElementById('detailDrawer').classList.remove('open');
+        }
+
+        function handleEditFromDetail() {
+            closeDetailDrawer();
+            setTimeout(() => { handleEditClick(); }, 300);
+        }
+
+        // Add/Edit Drawer logic
+        function openCouponDrawer(isEdit = false) {
+            const title = document.getElementById('drawerTitle');
+            const submitBtn = document.getElementById('drawerSubmitBtn');
+            const form = document.getElementById('couponForm');
+
+            if (!isEdit) {
+                title.innerText = 'Thêm Voucher Mới';
+                submitBtn.innerText = 'Thêm Voucher';
+                form.reset();
+                document.getElementById('couponId').value = '';
+                document.getElementById('couponType').value = 'PERCENTAGE';
+                handleTypeChange();
+            } else {
+                title.innerText = 'Chỉnh Sửa Voucher';
+                submitBtn.innerText = 'Lưu Thay Đổi';
+            }
+
+            document.getElementById('couponDrawerOverlay').classList.add('open');
+            document.getElementById('couponDrawer').classList.add('open');
+        }
+
+        function closeCouponDrawer() {
+            document.getElementById('couponDrawerOverlay').classList.remove('open');
+            document.getElementById('couponDrawer').classList.remove('open');
+        }
+
+        function handleEditClick() {
+            document.getElementById('globalActionMenu').style.display = 'none';
+            if (!currentEditingId) return;
+
+            const dataSpan = document.querySelector(`.cpn-data[data-id="${currentEditingId}"]`);
+            if (dataSpan) {
+                document.getElementById('couponId').value = dataSpan.getAttribute('data-id');
+                document.getElementById('couponCode').value = dataSpan.getAttribute('data-code');
+                document.getElementById('couponType').value = dataSpan.getAttribute('data-type');
+                document.getElementById('couponValue').value = dataSpan.getAttribute('data-value');
+                document.getElementById('couponMinOrder').value = dataSpan.getAttribute('data-min') || '';
+                document.getElementById('couponMaxDiscount').value = dataSpan.getAttribute('data-max') || '';
+                document.getElementById('couponUsageLimit').value = dataSpan.getAttribute('data-limit') || '';
+
+                // Format datetime for input (yyyy-MM-ddThh:mm)
+                const start = dataSpan.getAttribute('data-start');
+                const end = dataSpan.getAttribute('data-end');
+                document.getElementById('couponStartDate').value = start ? start.substring(0, 16) : '';
+                document.getElementById('couponEndDate').value = end ? end.substring(0, 16) : '';
+
+                handleTypeChange();
+                openCouponDrawer(true);
+            }
+        }
+
+        function handleTypeChange() {
+            const type = document.getElementById('couponType').value;
+            const maxGroup = document.getElementById('maxDiscountGroup');
+            if (type === 'PERCENTAGE') {
+                maxGroup.style.display = 'block';
+            } else {
+                maxGroup.style.display = 'none';
+            }
+        }
+
+        // Filter & Search
+        function toggleFilterMenu() {
+            document.getElementById('filterMenu').classList.toggle('open');
+        }
+
+        document.querySelectorAll('.status-item').forEach(item => {
+            item.addEventListener('click', function () {
+                document.getElementById('statusFilterInput').value = this.getAttribute('data-status');
+                document.getElementById('filterForm').submit();
+            });
+        });
+
+        let searchTimeout;
+        function liveSearch(form) {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                form.submit();
+            }, 600);
+        }
+
+        // Alert dismiss
+        setTimeout(() => { document.querySelectorAll('.admin-alert').forEach(el => { el.style.transition = 'opacity 0.5s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 500); }); }, 4000);
+    </script>
+</body>
+
+</html>

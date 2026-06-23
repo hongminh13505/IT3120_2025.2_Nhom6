@@ -1,0 +1,160 @@
+<div th:fragment="account-sidebar(activeMenu)" xmlns:th="http://www.thymeleaf.org"
+     style="width: 260px; flex-shrink: 0;">
+    
+    <style>
+        .account-sidebar-container {
+            background: #fff; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.06); 
+            border: 1px solid #f3f4f6; 
+            overflow: hidden;
+        }
+        .account-sidebar-user {
+            padding: 28px 20px 24px; 
+            text-align: center; 
+            position: relative;
+        }
+        .account-sidebar-header-bg {
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            right: 0; 
+            height: 70px; 
+            background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%); 
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .account-sidebar-avatar-wrapper {
+            position: relative; 
+            z-index: 1;
+        }
+        .account-sidebar-avatar {
+            width: 72px; 
+            height: 72px; 
+            border-radius: 50%; 
+            background: linear-gradient(135deg, #C92127, #f43f5e); 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            color: #fff; 
+            font-weight: 700; 
+            font-size: 28px; 
+            margin: 0 auto 16px; 
+            box-shadow: 0 4px 12px rgba(201,33,39,0.25); 
+            border: 4px solid #fff;
+        }
+        .account-sidebar-name {
+            font-weight: 700; 
+            color: #111827; 
+            font-size: 16px; 
+            margin-bottom: 6px; 
+            white-space: nowrap; 
+            overflow: hidden; 
+            text-overflow: ellipsis;
+        }
+        .account-sidebar-email {
+            font-size: 13.5px; 
+            color: #6b7280; 
+            white-space: nowrap; 
+            overflow: hidden; 
+            text-overflow: ellipsis;
+        }
+        .account-sidebar-divider {
+            height: 1px; 
+            background: #f3f4f6;
+        }
+        .account-sidebar-menu {
+            padding: 16px 12px;
+        }
+        .sidebar-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px;
+            font-size: 14.5px;
+            font-weight: 500;
+            color: #4b5563;
+            border-radius: 10px;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            margin-bottom: 6px;
+        }
+        .sidebar-menu-item:hover {
+            background: #f3f4f6;
+            color: #111827;
+        }
+        .sidebar-menu-item.active {
+            color: #C92127;
+            background: #fff1f2;
+            font-weight: 600;
+        }
+        .sidebar-menu-item.active:hover {
+            background: #ffe4e6;
+        }
+        .sidebar-menu-item svg {
+            transition: stroke 0.2s ease;
+        }
+        .sidebar-menu-item.active svg {
+            stroke: #C92127;
+        }
+        
+        .sidebar-logout-btn {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 14.5px;
+            font-weight: 500;
+            color: #ef4444;
+            background: transparent;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            text-align: left;
+            font-family: inherit;
+            transition: all 0.2s ease;
+        }
+        .sidebar-logout-btn:hover {
+            background: #fef2f2;
+            color: #dc2626;
+        }
+    </style>
+
+    <div class="account-sidebar-container">
+        <!-- User info -->
+        <div class="account-sidebar-user">
+            <div class="account-sidebar-header-bg"></div>
+            <div class="account-sidebar-avatar-wrapper">
+                <div class="account-sidebar-avatar"
+                     th:text="${user != null and user.email != null ? #strings.toUpperCase(#strings.substring(user.email,0,1)) : 'U'}">U</div>
+                <div class="account-sidebar-name" th:text="${user != null ? user.fullName : ''}"></div>
+                <div class="account-sidebar-email" th:text="${user != null ? user.email : ''}"></div>
+            </div>
+        </div>
+        
+        <div class="account-sidebar-divider"></div>
+
+        <!-- Menu -->
+        <div class="account-sidebar-menu">
+            <a th:href="@{/account}"
+               th:class="${activeMenu == 'account' ? 'sidebar-menu-item active' : 'sidebar-menu-item'}">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                Thông tin tài khoản
+            </a>
+            <a th:href="@{/orders}"
+               th:class="${activeMenu == 'orders' ? 'sidebar-menu-item active' : 'sidebar-menu-item'}">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                Đơn hàng của tôi
+            </a>
+            
+            <div class="account-sidebar-divider" style="margin: 8px 0; height: 1px; background: #e5e7eb;"></div>
+            
+            <form th:action="@{/logout}" method="post" style="margin:0;">
+                <button type="submit" class="sidebar-logout-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    Đăng xuất
+                </button>
+            </form>
+        </div>
+    </div>
+</div>

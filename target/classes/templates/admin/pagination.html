@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="pagination(page, url, qs)" class="admin-pagination" th:if="${page != null and page.totalPages > 1}">
+    <a th:href="${page.first} ? 'javascript:void(0)' : @{${url}(page=${page.number - 1})} + ${qs != null and qs != '' ? '&amp;' + qs : ''}" 
+       class="page-item btn-prev" th:classappend="${page.first} ? 'disabled'">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+    </a>
+
+    <th:block th:if="${page.totalPages <= 4}">
+        <a th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}"
+           th:href="@{${url}(page=${i})} + ${qs != null and qs != '' ? '&amp;' + qs : ''}" 
+           class="page-item" th:classappend="${page.number == i} ? 'active'" th:text="${i + 1}"></a>
+    </th:block>
+
+    <th:block th:if="${page.totalPages > 4}">
+        <!-- Start range: if current is 0 or 1 -->
+        <th:block th:if="${page.number <= 1}">
+            <a th:href="@{${url}(page=0)} + ${qs != null and qs != '' ? '&amp;' + qs : ''}" class="page-item" th:classappend="${page.number == 0} ? 'active'">1</a>
+            <a th:href="@{${url}(page=1)} + ${qs != null and qs != '' ? '&amp;' + qs : ''}" class="page-item" th:classappend="${page.number == 1} ? 'active'">2</a>
+            <a th:href="@{${url}(page=2)} + ${qs != null and qs != '' ? '&amp;' + qs : ''}" class="page-item">3</a>
+            <span class="page-item dots">...</span>
+            <a th:href="@{${url}(page=${page.totalPages - 1})} + ${qs != null and qs != '' ? '&amp;' + qs : ''}" class="page-item" th:text="${page.totalPages}"></a>
+        </th:block>
+
+        <!-- End range: if current is near the end -->
+        <th:block th:if="${page.number >= page.totalPages - 2}">
+            <a th:href="@{${url}(page=0)} + ${qs != null and qs != '' ? '&amp;' + qs : ''}" class="page-item">1</a>
+            <span class="page-item dots">...</span>
+            <a th:href="@{${url}(page=${page.totalPages - 3})} + ${qs != null and qs != '' ? '&amp;' + qs : ''}" class="page-item" th:classappend="${page.number == page.totalPages - 3} ? 'active'" th:text="${page.totalPages - 2}"></a>
+            <a th:href="@{${url}(page=${page.totalPages - 2})} + ${qs != null and qs != '' ? '&amp;' + qs : ''}" class="page-item" th:classappend="${page.number == page.totalPages - 2} ? 'active'" th:text="${page.totalPages - 1}"></a>
+            <a th:href="@{${url}(page=${page.totalPages - 1})} + ${qs != null and qs != '' ? '&amp;' + qs : ''}" class="page-item" th:classappend="${page.number == page.totalPages - 1} ? 'active'" th:text="${page.totalPages}"></a>
+        </th:block>
+
+        <!-- Middle range -->
+        <th:block th:if="${page.number > 1 and page.number < page.totalPages - 2}">
+            <a th:href="@{${url}(page=0)} + ${qs != null and qs != '' ? '&amp;' + qs : ''}" class="page-item">1</a>
+            <span class="page-item dots">...</span>
+            <a th:href="@{${url}(page=${page.number})} + ${qs != null and qs != '' ? '&amp;' + qs : ''}" class="page-item active" th:text="${page.number + 1}"></a>
+            <a th:href="@{${url}(page=${page.number + 1})} + ${qs != null and qs != '' ? '&amp;' + qs : ''}" class="page-item" th:text="${page.number + 2}"></a>
+            <span class="page-item dots">...</span>
+            <a th:href="@{${url}(page=${page.totalPages - 1})} + ${qs != null and qs != '' ? '&amp;' + qs : ''}" class="page-item" th:text="${page.totalPages}"></a>
+        </th:block>
+    </th:block>
+
+    <a th:href="${page.last} ? 'javascript:void(0)' : @{${url}(page=${page.number + 1})} + ${qs != null and qs != '' ? '&amp;' + qs : ''}" 
+       class="page-item btn-next" th:classappend="${page.last} ? 'disabled'">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+    </a>
+</div>
+</body>
+</html>

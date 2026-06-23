@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${book.title} + ' - BookSpace'">Book Details</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .bd-rating-box { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px; padding: 20px; border: 1px solid #eaeaea; border-radius: 8px; background: #fafafa; }
+        .bd-rating-score-block { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 150px; flex-shrink: 0; }
+        .bd-rating-bars { flex: 1; max-width: 480px; display: flex; flex-direction: column; gap: 8px; }
+        .bd-rating-action { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 180px; padding: 20px; border: 1px dashed #c92127; border-radius: 8px; background: #fff0f0; flex-shrink: 0; }
+        .bd-rating-bar-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #555; }
+        .bd-rating-bar-row > span:first-child { width: 45px; flex-shrink: 0; text-align: right; }
+        .bd-rating-bar-row > span:last-child { width: 35px; flex-shrink: 0; text-align: right; }
+        .bd-progress-bar { flex: 1; height: 8px; background: #e0e0e0; border-radius: 4px; overflow: hidden; }
+        .bd-progress-fill { height: 100%; background: #f5a623; border-radius: 4px; }
+
+        /* Coupons Modal */
+        .coupons-modal-content { width: 450px; max-width: 90%; background: #fff; border-radius: 8px; padding: 24px; position: relative; max-height: 80vh; overflow-y: auto; }
+        .coupon-item { border: 1px dashed #c92127; border-radius: 6px; padding: 15px; margin-bottom: 12px; display: flex; align-items: center; gap: 14px; }
+        .coupon-icon { background: #fce3ea; color: #c92127; width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: bold; flex-shrink: 0; }
+        .coupon-info { flex: 1; }
+        .coupon-title { font-weight: bold; font-size: 14px; margin-bottom: 4px; }
+        .coupon-desc { font-size: 12px; color: #666; margin-bottom: 4px; line-height: 1.4; }
+        .coupon-expiry { font-size: 11px; color: #999; }
+
+        /* Inline Vouchers */
+        .inline-vouchers { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 10px; margin-bottom: 6px; }
+        .inline-voucher-card { min-width: 130px; border: 1px solid #ddeeff; border-radius: 6px; padding: 8px 10px; display: flex; align-items: center; gap: 8px; background: #f0f7ff; cursor: pointer; flex-shrink: 0; transition: box-shadow 0.2s; }
+        .inline-voucher-card:hover { box-shadow: 0 2px 8px rgba(40,138,214,0.2); }
+        .inline-voucher-icon { background: #288ad6; color: white; border-radius: 4px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; flex-shrink: 0; }
+        .inline-voucher-code { font-size: 11px; color: #1565c0; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .inline-voucher-val { font-size: 10px; color: #555; white-space: nowrap; }
+
+        /* Reviews */
+        .bd-reviews-section { background: #fff; border-radius: 8px; padding: 24px; }
+        .bd-review-item { display: flex; gap: 20px; padding: 20px 0; border-bottom: 1px solid #f0f0f0; }
+        .bd-review-item:last-child { border-bottom: none; }
+        .bd-review-user { width: 200px; flex-shrink: 0; }
+        .bd-review-content { flex: 1; min-width: 0; }
+        .bd-stars-inline { display: inline-flex; gap: 2px; vertical-align: middle; }
+    </style>
+</head>
+<body style="background: #f0f0f0;">
+    
+    <div th:replace="~{fragments/header :: header}"></div>
+
+    <main class="main-content container book-detail-container" style="margin-top: 20px;">
+        
+        <!-- Top Section: Image and Purchase Info -->
+        <div class="bd-top-grid">
+            <div class="bd-image-wrapper">
+                <img th:src="${book.coverImageUrl != null ? book.coverImageUrl : '/images/placeholder.png'}" th:alt="${book.title}" class="bd-main-image">
+                <div class="bd-thumbnails">
+                    <img th:src="${book.coverImageUrl != null ? book.coverImageUrl : '/images/placeholder.png'}">
+                    <img th:src="${book.coverImageUrl != null ? book.coverImageUrl : '/images/placeholder.png'}">
+                </div>
+                <div class="bd-action-buttons">
+                    <form th:action="@{/cart/add}" method="POST" style="flex: 1;" id="addCartForm">
+                        <input type="hidden" name="bookId" th:value="${book.id}">
+                        <input type="hidden" name="quantity" id="formQtyInput" value="1">
+                        <button type="submit" class="bd-btn-add-cart">Thêm vào giỏ hàng</button>
+                    </form>
+                    <button class="bd-btn-buy-now">Mua ngay</button>
+                </div>
+            </div>
+            
+            <div class="bd-info-wrapper">
+                <h1 class="bd-title" th:text="${book.title}">Tên sách</h1>
+                
+                <div class="bd-meta-row">
+                    <div class="bd-meta-item">Nhà xuất bản: <span class="bd-highlight-lbl" th:text="${book.publisher != null ? book.publisher.name : 'N/A'}">NXB</span></div>
+                    <div class="bd-meta-item">Tác giả: 
+                        <span class="bd-highlight-lbl" th:each="author, iter : ${book.authors}">
+                            <span th:text="${author.name}"></span><span th:if="${!iter.last}">, </span>
+                        </span>
+                    </div>
+                    <div class="bd-meta-item">Hình thức bìa: <span class="bd-highlight-lbl" th:text="${book.format}">Bìa Mềm</span></div>
+                </div>
+                
+                <div class="bd-rating-overview">
+                    <span class="bd-stars-inline">
+                        <th:block th:each="i : ${#numbers.sequence(1, 5)}">
+                            <svg th:if="${avgRating >= i}" width="16" height="16" fill="#f5a623" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                            <svg th:if="${avgRating < i}" width="16" height="16" fill="#e0e0e0" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                        </th:block>
+                    </span>
+                    <span class="bd-rating-count">(<span th:text="${totalReviews}">0</span> đánh giá)</span>
+                    <span class="bd-sold-count"> | Đã bán <span th:text="${book.soldQuantity}">17</span></span>
+                </div>
+                
+                <div class="bd-price-row">
+                    <span class="bd-sale-price" th:text="${#numbers.formatDecimal(activePrice, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                    <span class="bd-base-price" th:text="${#numbers.formatDecimal(book.basePrice, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                    <span class="bd-discount-badge" th:if="${discountPercentage > 0}" th:text="'-' + ${discountPercentage} + '%'">-0%</span>
+                </div>
+                <div class="bd-policy-text">Chính sách khuyến mãi trên chỉ áp dụng khi mua online tại BookSpace.</div>
+                
+                <div class="bd-shipping-box">
+                    <h3>Thông tin vận chuyển</h3>
+                    <p>Giao hàng tiêu chuẩn <span th:text="${deliveryEstimate}">Dự kiến giao Thứ Tư</span></p>
+
+                    <div class="bd-qty-row" style="margin-bottom: 20px;">
+                        <span>Số lượng:</span>
+                        <div class="bd-qty-picker">
+                            <button type="button" onclick="updateQty(-1)" style="cursor:pointer; width:30px; height:30px; background:#fff; border:1px solid #ddd; font-weight:bold; font-size:16px;">-</button>
+                            <input type="text" id="qtyInput" value="1" readonly style="width:42px; height:30px; text-align:center; border:none; border-top:1px solid #ddd; border-bottom:1px solid #ddd; box-sizing:border-box; font-size:14px;">
+                            <button type="button" onclick="updateQty(1)" style="cursor:pointer; width:30px; height:30px; background:#fff; border:1px solid #ddd; font-weight:bold; font-size:16px;">+</button>
+                        </div>
+                    </div>
+
+                    <div style="border-top: 1px solid #f0f0f0; padding-top: 15px; margin-top: 15px;">
+                        <h3 style="font-size: 14px; font-weight: 600; margin: 0 0 12px 0; color: #333;">Thông tin chi tiết</h3>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; font-size: 13px; color: #555;">
+                            <div style="display: flex;">
+                                <span style="width: 100px; flex-shrink: 0;">Mã hàng:</span>
+                                <span style="color: #333; font-weight: 500; flex-grow: 1;" th:text="${book.isbn}">893...</span>
+                            </div>
+                            <div style="display: flex;">
+                                <span style="width: 100px; flex-shrink: 0;">Năm xuất bản:</span>
+                                <span style="color: #333; font-weight: 500; flex-grow: 1;" th:text="${book.publicationDate != null ? book.publicationDate.year : '2023'}">2020</span>
+                            </div>
+                            <div style="display: flex;">
+                                <span style="width: 100px; flex-shrink: 0;">Ngôn ngữ:</span>
+                                <span style="color: #333; font-weight: 500; flex-grow: 1;" th:text="${book.language != null ? book.language : 'Tiếng Việt'}">Tiếng Việt</span>
+                            </div>
+                            <div style="display: flex;">
+                                <span style="width: 100px; flex-shrink: 0;">Trọng lượng:</span>
+                                <span style="color: #333; font-weight: 500; flex-grow: 1;">300 gr</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+
+        <!-- Mô tả sản phẩm -->
+        <div class="bd-details-section">
+            <h2>Mô tả sản phẩm</h2>
+            <div class="bd-description-content" th:utext="${book.description != null ? book.description : 'Chưa có thông tin mô tả chi tiết cho sản phẩm này.'}"></div>
+        </div>
+
+        <!-- Đánh giá sản phẩm: summary box -->
+        <div class="bd-details-section">
+            <h2>Đánh giá sản phẩm</h2>
+            <div class="bd-rating-box">
+                <!-- Score block -->
+                <div class="bd-rating-score-block">
+                    <div class="bd-rating-score"><span th:text="${avgRating}">0</span>/5</div>
+                    <div class="bd-stars-inline" style="margin: 6px 0;">
+                        <th:block th:each="i : ${#numbers.sequence(1, 5)}">
+                            <svg th:if="${avgRating >= i}" width="18" height="18" fill="#f5a623" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                            <svg th:if="${avgRating < i}" width="18" height="18" fill="#e0e0e0" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                        </th:block>
+                    </div>
+                    <div class="bd-rating-count">(<span th:text="${totalReviews}">0</span> đánh giá)</div>
+                </div>
+                <!-- Bars -->
+                <div class="bd-rating-bars">
+                    <th:block th:each="s : ${#numbers.sequence(5, 1, -1)}">
+                        <div class="bd-rating-bar-row">
+                            <span>[[${s}]] sao</span>
+                            <div class="bd-progress-bar">
+                                <div class="bd-progress-fill" th:style="'width:' + (${totalReviews > 0 ? (starCounts[s] * 100 / totalReviews) : 0}) + '%;'"></div>
+                            </div>
+                            <span>[[${totalReviews > 0 ? (starCounts[s] * 100 / totalReviews) : 0}]]%</span>
+                        </div>
+                    </th:block>
+                </div>
+                <!-- Write review action -->
+                <div class="bd-rating-action">
+                    <p style="margin: 0 0 12px 0; font-size: 13px; color: #555; text-align: center;">Chia sẻ nhận xét của bạn</p>
+                    <button onclick="openReviewModal()" th:if="${#authorization.expression('isAuthenticated()')}"
+                        style="background: #c92127; color: white; border: none; padding: 10px 22px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-weight: bold; font-size: 13px; white-space: nowrap;">
+                        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                        Viết đánh giá
+                    </button>
+                    <a th:href="@{/login}" th:unless="${#authorization.expression('isAuthenticated()')}"
+                        style="background: #c92127; color: white; padding: 10px 22px; border-radius: 4px; font-weight: bold; font-size: 13px; text-decoration:none; display:inline-block;">
+                        Đăng nhập để đánh giá
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Khách hàng nhận xét -->
+        <div class="bd-details-section">
+            <h2>Khách hàng nhận xét</h2>
+
+            <div th:if="${reviews == null or reviews.isEmpty()}"
+                 style="text-align:center; padding:30px; color:#777; background:#f9f9f9; border-radius:8px; font-size:14px;">
+                Chưa có đánh giá nào. Hãy là người đầu tiên nhận xét sản phẩm này!
+            </div>
+
+            <div th:if="${reviews != null and !reviews.isEmpty()}">
+                <div class="bd-review-item" th:each="review : ${reviews}">
+                    <div class="bd-review-user">
+                        <b th:text="${review.user != null ? review.user.fullName : 'Khách hàng'}" style="font-size:15px; color:#222;">Tên</b>
+                        <div style="font-size:13px; color:#888; margin-top: 8px;" th:text="${review.createdAt != null ? #temporals.format(review.createdAt, 'dd/MM/yyyy') : ''}">01/01/2024</div>
+                    </div>
+                    <div class="bd-review-content">
+                        <div class="bd-stars-inline" style="margin-bottom:10px;">
+                            <th:block th:each="i : ${#numbers.sequence(1, 5)}">
+                                <svg th:if="${review.rating >= i}" width="16" height="16" fill="#f5a623" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                                <svg th:if="${review.rating < i}" width="16" height="16" fill="#e0e0e0" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                            </th:block>
+                        </div>
+                        <p style="margin:0; font-size:14px; color:#444; line-height:1.7; word-wrap: break-word; overflow-wrap: break-word; white-space: pre-wrap;" th:text="${review.comment}">Nội dung...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal Viết Đánh Giá -->
+    <div id="reviewModal" class="bd-modal-overlay" style="display:none;">
+        <div class="bd-modal-content">
+            <span class="bd-close-btn" onclick="closeReviewModal()">&times;</span>
+            <form th:action="@{/book/{slug}/review(slug=${book.slug})}" method="POST">
+                <h3 style="text-align:center; font-size:16px; margin-bottom:14px; color:#333;">VIẾT ĐÁNH GIÁ SẢN PHẨM</h3>
+                <div style="text-align:center; margin-bottom:20px;">
+                    <th:block th:each="i : ${#numbers.sequence(1, 5)}">
+                        <svg class="star-rating" th:data-value="${i}" onclick="setRating(this)" width="28" height="28" fill="#e0e0e0" viewBox="0 0 24 24" style="cursor:pointer; margin:0 3px;">
+                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                        </svg>
+                    </th:block>
+                    <input type="hidden" name="rating" id="ratingInput" value="5">
+                </div>
+                <textarea name="comment" placeholder="Nhập nhận xét của bạn về sản phẩm" rows="6" required
+                    style="width:100%; border:1px solid #ddd; border-radius:4px; padding:10px; margin-bottom:16px; font-family:inherit; font-size:14px; box-sizing:border-box;"></textarea>
+                <div style="text-align:right;">
+                    <button type="button" onclick="closeReviewModal()" style="background:none; border:none; color:#666; margin-right:14px; font-weight:bold; cursor:pointer;">Hủy</button>
+                    <button type="submit" class="bd-btn-buy-now" style="width:auto; padding:10px 28px;">Gửi nhận xét</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Ưu Đãi -->
+    <div id="couponsModal" class="bd-modal-overlay" style="display:none;">
+        <div class="coupons-modal-content">
+            <span class="bd-close-btn" onclick="closeCouponsModal()">&times;</span>
+            <h3 style="text-align:center; font-size:15px; font-weight:bold; margin-bottom:20px; color:#333;">ƯU ĐÃI LIÊN QUAN</h3>
+            <div th:if="${coupons != null and !coupons.isEmpty()}">
+                <div class="coupon-item" th:each="coupon : ${coupons}" onclick="openCouponConditionModal()" style="cursor:pointer;">
+                    <div class="coupon-icon">%</div>
+                    <div class="coupon-info">
+                        <div class="coupon-title" th:text="${coupon.code}">GIAM70K</div>
+                        <div class="coupon-desc" th:text="${'Giảm ' + #numbers.formatDecimal(coupon.value, 0, 'COMMA', 0, 'POINT') + (coupon.type.name() == 'PERCENTAGE' ? '%' : 'đ') + ' cho đơn hàng tối thiểu ' + #numbers.formatDecimal(coupon.minOrderValue, 0, 'COMMA', 0, 'POINT') + 'đ'}">Mô tả...</div>
+                        <div class="coupon-expiry" th:text="${'HSD: ' + #temporals.format(coupon.endDate, 'dd/MM/yyyy')}">HSD: 31/05/2026</div>
+                    </div>
+                </div>
+            </div>
+            <div th:if="${coupons == null or coupons.isEmpty()}" style="text-align:center; color:#999; padding:20px;">
+                Hiện tại không có ưu đãi nào.
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Điều kiện áp dụng -->
+    <div id="couponConditionModal" class="bd-modal-overlay" style="display:none; z-index: 1001;">
+        <div class="coupons-modal-content" style="padding: 0; max-width: 500px;">
+            <div style="padding: 15px 20px; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; background: #f9f9f9; border-radius: 8px 8px 0 0;">
+                <h3 style="font-size:15px; font-weight:bold; margin:0; color:#333;">MÃ GIẢM GIÁ TOÀN SÀN</h3>
+                <span class="bd-close-btn" onclick="closeCouponConditionModal()" style="position: static; margin: 0; padding: 0;">&times;</span>
+            </div>
+            <div style="padding: 20px;">
+                <div style="background: #fae8d2; padding: 15px; border-radius: 6px; margin-bottom: 15px;">
+                    <p style="margin: 0 0 10px 0; color: #d66a00; font-weight: 500;">Mã giảm giá 10K cho đơn hàng từ 150K</p>
+                    <p style="margin: 0 0 10px 0; color: #d66a00; font-weight: 500;">Mã giảm giá 20K cho đơn hàng từ 300K</p>
+                    <p style="margin: 0 0 10px 0; color: #d66a00; font-weight: 500;">Mã giảm giá 30K cho đơn hàng từ 499K</p>
+                    <p style="margin: 0; color: #d66a00; font-weight: 500;">Mã giảm giá 70K cho đơn hàng từ 999K</p>
+                </div>
+                <ul style="padding-left: 20px; color: #444; font-size: 13.5px; line-height: 1.6; margin: 0; list-style-type: none;">
+                    <li style="position: relative; margin-bottom: 8px;">
+                        <span style="position: absolute; left: -12px;">-</span>
+                        Điều kiện áp dụng: áp dụng cho đơn hàng KHÔNG bao gồm giá trị của các sản phẩm Ngoại Văn, Manga, Phiếu Quà Tặng, Sách Giáo Khoa, Máy Tính và Giấy Photo và Một Số Loại Giấy và Bảng Khác
+                    </li>
+                    <li style="position: relative;">
+                        <span style="position: absolute; left: -12px;">-</span>
+                        Khách hàng có thể áp dụng cùng lúc với mã giảm phí vận chuyển
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ---- Modals ----
+        function openReviewModal()  { document.getElementById('reviewModal').style.display  = 'flex'; }
+        function closeReviewModal() { document.getElementById('reviewModal').style.display  = 'none'; }
+        function openCouponsModal()  { document.getElementById('couponsModal').style.display = 'flex'; }
+        function closeCouponsModal() { document.getElementById('couponsModal').style.display = 'none'; }
+        function openCouponConditionModal()  { document.getElementById('couponConditionModal').style.display = 'flex'; }
+        function closeCouponConditionModal() { document.getElementById('couponConditionModal').style.display = 'none'; }
+
+        document.getElementById('reviewModal').addEventListener('click', function(e) {
+            if (e.target === this) closeReviewModal();
+        });
+        document.getElementById('couponsModal').addEventListener('click', function(e) {
+            if (e.target === this) closeCouponsModal();
+        });
+        document.getElementById('couponConditionModal').addEventListener('click', function(e) {
+            if (e.target === this) closeCouponConditionModal();
+        });
+
+        // ---- Quantity ----
+        function updateQty(change) {
+            var input     = document.getElementById('qtyInput');
+            var formInput = document.getElementById('formQtyInput');
+            var val = parseInt(input.value) + change;
+            if (val >= 1) {
+                input.value = val;
+                if (formInput) formInput.value = val;
+            }
+        }
+
+        // ---- Stars ----
+        function applyRating(val) {
+            document.getElementById('ratingInput').value = val;
+            document.querySelectorAll('.star-rating').forEach(function(el) {
+                el.setAttribute('fill', parseInt(el.getAttribute('data-value')) <= val ? '#f5a623' : '#e0e0e0');
+            });
+        }
+        applyRating(5);
+
+        function setRating(obj) {
+            applyRating(parseInt(obj.getAttribute('data-value')));
+        }
+    </script>
+</body>
+</html>
