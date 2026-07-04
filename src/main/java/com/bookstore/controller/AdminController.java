@@ -817,6 +817,7 @@ public class AdminController {
             @RequestParam String password,
             @RequestParam String firstName,
             @RequestParam String lastName,
+            @RequestParam(required = false) String phone,
             @RequestParam(defaultValue = "CUSTOMER") String role,
             RedirectAttributes redirectAttributes) {
         if (userRepository.findByEmail(email).isPresent()) {
@@ -827,6 +828,7 @@ public class AdminController {
             user.setPasswordHash(passwordEncoder.encode(password));
             user.setFirstName(firstName);
             user.setLastName(lastName);
+            user.setPhone(phone);
             try {
                 user.setRole(UserRole.valueOf(role));
             } catch (Exception e) {

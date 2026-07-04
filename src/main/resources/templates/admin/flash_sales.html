@@ -153,11 +153,23 @@
                 <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:14px;">
                     <div style="margin-bottom:10px;">
                         <label style="display:block;margin-bottom:5px;font-size:12px;font-weight:600;color:#475569;">Chọn sách</label>
-                        <select id="fsSel" style="width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:8px;font-size:13px;background:#fff;outline:none;"
-                                onfocus="this.style.borderColor='#C92127'" onblur="this.style.borderColor='#e2e8f0'">
+                        <select id="fsSel" style="display:none;">
                             <option value="">-- Chọn một cuốn sách --</option>
                             <option th:each="b : ${books}" th:value="${b.id}" th:data-title="${b.title}" th:text="${b.title}"></option>
                         </select>
+                        <div style="position:relative;">
+                            <div id="customFsBookDropdownToggle" style="width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:8px;font-size:13px;background:#fff;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:border-color 0.2s;" onmouseover="this.style.borderColor='#cbd5e1'" onmouseout="this.style.borderColor='#e2e8f0'" onclick="toggleCustomFsBookDropdown()">
+                                <span id="customFsBookDropdownLabel" style="color:#64748b;">-- Chọn một cuốn sách --</span>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#94a3b8;"><polyline points="6 9 12 15 18 9"/></svg>
+                            </div>
+                            
+                            <div id="customFsBookDropdownMenu" style="display:none;position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid #e2e8f0;border-radius:8px;margin-top:4px;max-height:220px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,0.08);z-index:100;">
+                                <div th:if="${books.empty}" style="padding:10px 14px;color:#94a3b8;font-size:13px;text-align:center;">Không có sách nào</div>
+                                <div class="fs-book-option" th:each="book : ${books}" th:data-id="${book.id}" th:data-title="${book.title}" onclick="selectFsBook(this)" style="padding:10px 14px;cursor:pointer;font-size:13px;color:#334155;border-bottom:1px solid #f8fafc;transition:background 0.2s;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='transparent'">
+                                    <span th:text="${book.title}"></span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     <div style="display:flex;gap:10px;margin-bottom:10px;">
                         <div style="flex:1;">
@@ -198,10 +210,17 @@
 </div>
 
 <script>
-// ---- Action Menu ----
+// ---- Action Menu & Dropdowns ----
 document.addEventListener('click', function(e) {
     if (!e.target.closest('[onclick="toggleFsMenu(this)"]') && !e.target.closest('.fs-action-menu')) {
         document.querySelectorAll('.fs-action-menu').forEach(function(m) { m.style.display = 'none'; });
+    }
+    var dropdownToggle = document.getElementById('customFsBookDropdownToggle');
+    var dropdownMenu = document.getElementById('customFsBookDropdownMenu');
+    if (dropdownToggle && dropdownMenu) {
+        if (!dropdownToggle.contains(e.target) && !dropdownMenu.contains(e.target)) {
+            dropdownMenu.style.display = 'none';
+        }
     }
 });
 function toggleFsMenu(btn) {
@@ -216,6 +235,24 @@ function toggleFsMenu(btn) {
         menu.style.top = (rect.bottom + 4) + 'px';
         menu.style.left = (rect.right - 144) + 'px';
     }
+}
+
+function toggleCustomFsBookDropdown() {
+    var menu = document.getElementById('customFsBookDropdownMenu');
+    menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+}
+
+function selectFsBook(optionElement) {
+    var bookId = optionElement.getAttribute('data-id');
+    var bookTitle = optionElement.getAttribute('data-title');
+    var selectEl = document.getElementById('fsSel');
+    var labelEl = document.getElementById('customFsBookDropdownLabel');
+    
+    selectEl.value = bookId;
+    labelEl.innerText = bookTitle;
+    labelEl.style.color = '#0f172a';
+    
+    document.getElementById('customFsBookDropdownMenu').style.display = 'none';
 }
 
 // ---- Add Flash Sale Drawer ----
@@ -269,6 +306,11 @@ function addFsBookRow() {
     sel.value = '';
     disc.value = '';
     lim.value = '';
+    var labelEl = document.getElementById('customFsBookDropdownLabel');
+    if (labelEl) {
+        labelEl.innerText = '-- Chọn một cuốn sách --';
+        labelEl.style.color = '#64748b';
+    }
 }
 
 function removeFsRow(rid) {

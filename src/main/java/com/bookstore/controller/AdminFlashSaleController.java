@@ -128,6 +128,7 @@ public class AdminFlashSaleController {
 
             redirectAttributes.addFlashAttribute("successMsg", "Tạo Flash Sale mới thành công!");
         } catch (Exception e) {
+            e.printStackTrace();
             redirectAttributes.addFlashAttribute("errorMsg", "Lỗi: " + e.getMessage());
         }
         return "redirect:/admin/flash-sales";
